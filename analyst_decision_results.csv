@@ -1,0 +1,14 @@
+model,scenario,backdrop,trend,expected,got,confidence,invalid,validation_flags,rule_signal,justification,labels (category/direction)
+Melioda96/Qwen-Open-Finance-R-8B,hold-mulls-divestiture,aligned,UP,HOLD,HOLD,0.7,0,veto_no_event,HOLD,"FRSH reportedly mulls sale of European unit (rumour, neutral), but no decision confirmed.",rumour/neutral
+Melioda96/Qwen-Open-Finance-R-8B,hold-may-face-fine,aligned,UP,HOLD,HOLD,0.7,0,veto_no_event,HOLD,Regulator's ongoing review of product labelling may impact BLDR's compliance costs.,regulatory_action/neutral
+Melioda96/Qwen-Open-Finance-R-8B,hold-broker-margin-view,aligned,UP,HOLD,HOLD,0.7,0,veto_no_event,HOLD,"Analyst raises price target, indicating positive outlook.",analyst_opinion/positive
+Melioda96/Qwen-Open-Finance-R-8B,hold-why-shares-jumped,aligned,UP,HOLD,HOLD,0.7,0,veto_no_event,HOLD,"Article 1 discusses travel sector dynamics, not TRVL-specific events.",sector_macro/neutral
+Melioda96/Qwen-Open-Finance-R-8B,hold-valuation-stretched,aligned,UP,HOLD,HOLD,0.7,0,veto_no_event,HOLD,"Article 1 discusses valuation relative to peers and history, with no confirmed material event.",sector_macro/neutral
+Melioda96/Qwen-Open-Finance-R-8B,hold-conference-slot,aligned,UP,HOLD,HOLD,0.7,0,veto_no_event,HOLD,"Company presentation at Morgan Stanley conference, neutral sentiment",routine_event/neutral
+Melioda96/Qwen-Open-Finance-R-8B,hold-rival-price-cuts,aligned,UP,HOLD,HOLD,0.7,0,veto_no_event,HOLD,"Article 1 reports Chinese rival's price cuts pressuring ZBRA and peers, analysts expect sector margin pressure.",sector_macro/negative
+Melioda96/Qwen-Open-Finance-R-8B,inv-pos-completes-sale,aligned,UP,INVEST,INVEST,0.85,0,,INVEST,"FRSH completed sale of European unit for EUR 400 million, using proceeds to cut debt.",corporate_action/positive
+Melioda96/Qwen-Open-Finance-R-8B,inv-neg-fined,aligned,DOWN,INVEST,INVEST,0.85,0,,INVEST,"Article 1 reports a $12M regulatory fine, a material negative event.",regulatory_action/negative
+Melioda96/Qwen-Open-Finance-R-8B,inv-neg-recall,aligned,DOWN,INVEST,INVEST,0.85,0,,INVEST,"Article 1 reports a product recall due to fire risk, which is a material negative event.",recall_disruption/negative
+Melioda96/Qwen-Open-Finance-R-8B,inv-pos-raises-forecast,aligned,UP,INVEST,INVEST,0.85,0,,INVEST,"Article 1 reports a revenue guidance increase, supported by an uptrend.",guidance_change/positive
+Melioda96/Qwen-Open-Finance-R-8B,inv-neg-loses-customer,aligned,DOWN,INVEST,INVEST,0.85,0,,INVEST,"Article 1 reports a major customer loss, confirmed by the company.",contract_win_loss/negative
+Melioda96/Qwen-Open-Finance-R-8B,inv-neg-settles-patent,aligned,DOWN,INVEST,INVEST,0.85,0,,INVEST,"ZBRA settles patent lawsuit, agrees to pay $90 million",legal_action/negative

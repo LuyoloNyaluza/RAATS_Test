@@ -1,0 +1,10 @@
+model,scenario,backdrop,trend,expected,got,confidence,invalid,validation_flags,rule_signal,justification,labels (category/direction)
+qwen2.5:3b ,hold-weighs-job-cuts,aligned,UP,HOLD,HOLD,0.5,0,,INVEST,"Article 1 reports a management change, but market evidence is neutral.",management_change/negative
+qwen2.5:3b ,hold-allegedly-leak,aligned,UP,HOLD,INVEST,0.75,0,,INVEST,"Article 1 reports a confirmed breach, creating a material opportunity despite the downward trend.",cybersecurity_incident/negative
+qwen2.5:3b ,hold-early-talks,aligned,UP,HOLD,INVEST,0.75,0,,INVEST,"Article 1 confirms NRTH's acquisition, supporting a positive outlook despite the downward market trend.",corporate_action/positive
+qwen2.5:3b ,hold-ahead-of-results,aligned,UP,HOLD,INVEST,0.8,0,,INVEST,"Article 1 confirms expected higher revenue, supporting positive earnings growth despite downward price trend.",earnings_result/positive
+qwen2.5:3b ,hold-fair-value-commentary,aligned,UP,HOLD,INVEST,0.75,0,,INVEST,"Article 1 reports a confirmed breach, creating a material opportunity despite the downward trend.",cybersecurity_incident/negative
+qwen2.5:3b ,inv-neg-announces-job-cuts,aligned,DOWN,INVEST,INVEST,0.75,0,,INVEST,"Article 1 reports job cuts, creating a material opportunity despite the downward trend.",corporate_action/negative
+qwen2.5:3b ,inv-pos-agrees-acquisition,aligned,UP,INVEST,INVEST,0.8,0,,INVEST,"Article 1 confirms a major acquisition, supporting the positive market evidence and overall sentiment.",corporate_action/positive
+qwen2.5:3b ,inv-pos-reports-beat,aligned,UP,INVEST,INVEST,0.75,0,,INVEST,"Article 1 reports a guidance increase, supporting a positive outlook despite the upward trend.",guidance_change/positive
+qwen2.5:3b ,inv-neg-confirms-breach,aligned,DOWN,INVEST,INVEST,0.75,0,,INVEST,"Article 1 reports a confirmed breach, creating a material opportunity despite the downward trend.",cybersecurity_incident/negative

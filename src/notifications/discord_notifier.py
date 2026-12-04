@@ -252,6 +252,7 @@ class DiscordNotifier:
             ("Take Profit", self._num(p.get("take_profit"), "{:,.4f}", prefix="$")),
             ("Stop gap", self._num(p.get("stop_gap_pct"), "{:.2f}", suffix="% of entry")
              + (" (capped)" if p.get("stop_capped") else "")),
+            ("Spread", self._num(p.get("spread_pct"), "{:.3f}", suffix="% of price")),
             ("Risk amount", self._num(p.get("risk_amount"), prefix="$")
              + (f" ({float(p['risk_pct']):.1f}% of balance)" if p.get("risk_pct") is not None else "")),
             ("Risk-to-Reward", str(p.get("risk_reward") or "N/A")),
@@ -484,6 +485,7 @@ class DiscordNotifier:
                 row("Entry price", "entry"), row("Stop Loss", "stop_loss"),
                 row("Take Profit", "take_profit"), row("Risk amount", "risk_amount", "{:,.2f}"),
                 row("Margin", "required_margin", "{:,.2f}"),
+                row("Spread %", "spread_pct", "{:.3f}", ""),
                 row("Lots", "lots", "{:g}", ""),
             ])
             symbol = new.get("mt5_symbol")

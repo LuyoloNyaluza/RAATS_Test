@@ -125,8 +125,11 @@ If any is missing nothing is posted and approvals can be given by hand (below). 
 |----------|-------------|---------|
 | `RAATS_MIN_BALANCE` | Minimum MT5 balance. `0` keeps paper-trading while unfunded | `20` |
 | `RAATS_BALANCE_READ_RETRIES` / `RAATS_BALANCE_RETRY_SEC` | Attempts / seconds between attempts when MT5 gives no balance | `3` / `2` |
-| `RAATS_SMALL_ACCOUNT_BALANCE` | Below this, a size under the broker minimum trades the **minimum lot** (above it the trade waits) | `200` |
-| `RAATS_MAX_MIN_LOT_OVERSIZE` | Cap on how many times RAATS's own size the minimum lot may be (`0` = no cap) | `0` |
+| `RAATS_SMALL_ACCOUNT_BALANCE` | No longer decides anything: a size under the broker minimum always trades the **minimum lot**, with a warning on the approval | `200` |
+| `RAATS_SPREAD_WARN_PCT` | Trade approval warning (never blocks) when the spread is above this % of the price; the warning also shows how much of the stop distance the spread uses (`0` = off) | `0.3` |
+| `RAATS_SPREAD_SPIKE_FACTOR` | Trade approval warning when the spread is this many times the ticker's own recent average (needs 3 earlier readings; `0` = off) | `2.5` |
+| `RAATS_SPREAD_SPIKE_MIN_PCT` | The spike warning only fires when the spread is at least this % of the price, so tiny forex spreads do not trigger it | `0.05` |
+| `RAATS_MAX_MIN_LOT_OVERSIZE` | Warning threshold only (never skips): the approval says when the minimum lot is more than this many times RAATS's size (`0` = no note) | `0` |
 | `RAATS_MARGIN_RESERVE_PCT` | Free margin kept back | `0` |
 | `RAATS_MAX_SPREAD_FRAC_OF_RISK` | Skip when the spread exceeds this fraction of the risk | `0.5` |
 | `RAATS_TP_HEADROOM_RR` | Take-profit headroom in R | `1.0` |

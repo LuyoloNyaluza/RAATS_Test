@@ -1,0 +1,10 @@
+model,scenario,backdrop,trend,expected,got,confidence,invalid,validation_flags,rule_signal,justification,labels (category/direction)
+Melioda96/Qwen-Open-Finance-R-8B,hold-weighs-job-cuts,aligned,UP,HOLD,HOLD,0.7,0,veto_no_event,HOLD,"Article 1 discusses potential workforce reductions, which is a material corporate action.",rumour/neutral
+Melioda96/Qwen-Open-Finance-R-8B,hold-allegedly-leak,aligned,UP,HOLD,HOLD,0.7,0,veto_no_event,HOLD,"Article 1 describes unverified allegations, but the market evidence supports a potential downside.",rumour/neutral
+Melioda96/Qwen-Open-Finance-R-8B,hold-early-talks,aligned,UP,HOLD,HOLD,0.7,0,veto_no_event,HOLD,"Article 1 describes early acquisition talks, which are not confirmed but may signal future corporate action.",rumour/neutral
+Melioda96/Qwen-Open-Finance-R-8B,hold-ahead-of-results,aligned,UP,HOLD,HOLD,0.7,0,veto_no_event,HOLD,"Article 1 discusses revenue expectations, which may influence future performance.",sector_macro/neutral
+Melioda96/Qwen-Open-Finance-R-8B,hold-fair-value-commentary,aligned,UP,HOLD,HOLD,0.7,0,veto_no_event,HOLD,"FRND's earnings beat aligns with fair value focus, supported by positive sentiment.",sector_macro/neutral
+Melioda96/Qwen-Open-Finance-R-8B,inv-neg-announces-job-cuts,aligned,DOWN,INVEST,INVEST,0.85,0,,INVEST,"Confirmed job cuts in Article 1, negative impact on company prospects",corporate_action/negative
+Melioda96/Qwen-Open-Finance-R-8B,inv-pos-agrees-acquisition,aligned,UP,INVEST,INVEST,0.85,0,,INVEST,NRTH's acquisition of a smaller rival for $2.1 billion is a material corporate action with positive implications for growth and market position.,corporate_action/positive
+Melioda96/Qwen-Open-Finance-R-8B,inv-pos-reports-beat,aligned,UP,INVEST,INVEST,0.85,0,,INVEST,"Article 1 reports a 14% profit rise and revenue growth, beating estimates.",earnings_result/positive
+Melioda96/Qwen-Open-Finance-R-8B,inv-neg-confirms-breach,aligned,DOWN,INVEST,INVEST,0.85,0,,INVEST,Article 1 confirms a material data breach affecting 2 million customers.,cybersecurity_incident/negative
