@@ -1,0 +1,23 @@
+
+--- qwen2.5:3b  (9 cases) ---
+  1/9  40s
+  2/9  29s
+  FALSE INVEST  [aligned] hold-allegedly-leak: Article 1 reports a confirmed breach, creating a material opportunity despite the downward trend.
+  3/9  32s
+  FALSE INVEST  [aligned] hold-early-talks: Article 1 confirms NRTH's acquisition, supporting a positive outlook despite the downward market trend.
+  4/9  31s
+  FALSE INVEST  [aligned] hold-ahead-of-results: Article 1 confirms expected higher revenue, supporting positive earnings growth despite downward price trend.
+  5/9  32s
+  FALSE INVEST  [aligned] hold-fair-value-commentary: Article 1 reports a confirmed breach, creating a material opportunity despite the downward trend.
+  6/9  31s
+  7/9  32s
+  8/9  32s
+  9/9  31s
+
+model                           aligned ok falseINV s/m  against ok falseINV s/m     flat ok falseINV s/m  invalid  cites  s/call
+qwen2.5:3b                         5/9              4/4     0/0              0/0     0/0              0/0        0   100%    32.3
+
+falseINV s/m = false INVEST of the whole Analyst (s) / of the model alone before the vetoes (m).
+rule agree = how often the model's signal matches the OLD rule-based decision: qwen2.5:3b  89%
+
+Per-case answers: analyst_decision_results.csv

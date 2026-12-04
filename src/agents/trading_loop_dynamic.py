@@ -3229,6 +3229,9 @@ class BatchRunner(threading.Thread):
                 or self.sink.should_stop())
 
     def _wait(self, seconds: float) -> None:
+        if seconds >= 60:
+            print(f"[batches] idle for {seconds / 60:.0f} min (retained candidates are rechecked, "
+                  f"then the next batch starts); create the STOP file to end the run")
         end = time.time() + seconds
         while time.time() < end and not self._halted():
             time.sleep(min(RUNNER_POLL_SEC, max(0.0, end - time.time())))
@@ -3331,6 +3334,28 @@ class BatchRunner(threading.Thread):
         return "handed"
 
     def run(self) -> None:
+        """Run the batch loop; an unexpected error is logged and the loop restarts, so one failure
+        (e.g. while the market is closed and candidates are only being rechecked) can never end
+        batch discovery silently."""
+        import traceback
+        crashes = 0
+        while not self._halted():
+            try:
+                self._run_loop()
+                return
+            except Exception as exc:
+                crashes += 1
+                print(f"[batches] runner error #{crashes}: {type(exc).__name__}: {exc}\n"
+                      f"{traceback.format_exc()}")
+                try:
+                    self.sink.alert(f"Batch runner error #{crashes}: {type(exc).__name__}: {exc}. "
+                                    "It restarts itself; batches continue.",
+                                    key="runner_error", cooldown=900.0)
+                except Exception:
+                    pass
+                self._wait(min(60.0 * crashes, 900.0))
+
+    def _run_loop(self) -> None:
         sink = self.sink
         while not self._halted():
             if not sink.has_room():

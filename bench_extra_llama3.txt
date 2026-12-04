@@ -1,0 +1,21 @@
+
+--- llama3 (9 cases) ---
+  1/9  287s
+  2/9  223s
+  3/9  235s
+  FALSE INVEST  [aligned] hold-early-talks: Article 1 confirms NRTH is in early talks to buy a smaller rival, which is a material negative company development.
+  4/9  228s
+  5/9  263s
+  FALSE INVEST  [aligned] hold-fair-value-commentary: Article 1 confirms FRND's earnings beat, which keeps fair value in focus, and the market evidence shows a price above SMA10 and a positive RSI, supporting a negative corporate action.
+  6/9  245s
+  7/9  251s
+  8/9  246s
+  9/9  257s
+
+model                           aligned ok falseINV s/m  against ok falseINV s/m     flat ok falseINV s/m  invalid  cites  s/call
+llama3                             7/9              2/5     0/0              0/0     0/0              0/0        0   100%   248.4
+
+falseINV s/m = false INVEST of the whole Analyst (s) / of the model alone before the vetoes (m).
+rule agree = how often the model's signal matches the OLD rule-based decision: llama3 100%
+
+Per-case answers: analyst_decision_results.csv

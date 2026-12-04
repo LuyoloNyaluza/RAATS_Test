@@ -1,0 +1,19 @@
+
+--- Melioda96/Qwen-Open-Finance-R-8B (9 cases) ---
+  1/9  45s
+  2/9  30s
+  3/9  28s
+  4/9  164s
+  5/9  227s
+  6/9  228s
+  7/9  233s
+  8/9  227s
+  9/9  229s
+
+model                           aligned ok falseINV s/m  against ok falseINV s/m     flat ok falseINV s/m  invalid  cites  s/call
+Melioda96/Qwen-Open-Finance-R-8B     9/9              0/5     0/0              0/0     0/0              0/0        0    75%   156.7
+
+falseINV s/m = false INVEST of the whole Analyst (s) / of the model alone before the vetoes (m).
+rule agree = how often the model's signal matches the OLD rule-based decision: Melioda96/Qwen-Open-Finance-R-8B 100%
+
+Per-case answers: analyst_decision_results.csv

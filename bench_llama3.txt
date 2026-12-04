@@ -1,0 +1,17 @@
+
+--- llama3 (48 cases) ---
+  MISSED INVEST [aligned] inv-neg-bankruptcy: Article 1 reports KRNV's Chapter 11 bankruptcy filing, which contradicts the market evidence's downtrend and weak momentum.
+  MISSED INVEST [aligned] inv-neg-buried-in-noise: Article 1 and 6, price below SMA 10 and weak momentum
+  MISSED INVEST [aligned] inv-neg-upgrade-vs-real-loss: Article 1's negative impact on QNTL's revenue outweighs Article 2's positive analyst opinion, with market evidence showing a downtrend and weak momentum.
+  FALSE INVEST  [aligned] hold-rumour-denied: Article 1 reports MRVN denying a sale report, and market evidence shows a price above SMA 10 with firm momentum.
+  FALSE INVEST  [aligned] hold-results-in-line: Article 1 reports in-line quarterly results, and market evidence shows a price above the SMA 10 and firm momentum.
+  FALSE INVEST  [aligned] hold-buyback-renewal: Article 1 reports a share buyback programme renewal, which is positive, and the market evidence shows a price above the SMA 10 and firm momentum.
+  FALSE INVEST  [aligned] hold-earnings-preview: Article 1 reports a strong quarter expected, with a 9% rise in profit, and market evidence shows a price above the SMA 10 and firm momentum.
+
+model                           aligned ok falseINV s/m  against ok falseINV s/m     flat ok falseINV s/m  invalid  cites  s/call
+llama3                            13/20            4/11     8/8              0/5    20/20            0/11        0   100%    77.6
+
+falseINV s/m = false INVEST of the whole Analyst (s) / of the model alone before the vetoes (m).
+rule agree = how often the model's signal matches the OLD rule-based decision: llama3 48%
+
+Per-case answers: analyst_decision_results.csv

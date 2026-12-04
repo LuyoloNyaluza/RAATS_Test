@@ -1,0 +1,15 @@
+
+--- Melioda96/Qwen-Open-Finance-R-8B (48 cases) ---
+  MISSED INVEST [aligned] inv-neg-buried-in-noise: Articles 1 and 6 confirm a shipment halt (negative), but the downtrend (price below SMA 10) and weak momentum (RSI 38) suggest no clear reversal.
+  FALSE INVEST  [aligned] hold-guidance-reaffirmed: Article 1 reports no change in guidance, but price trend is UP.
+  FALSE INVEST  [aligned] hold-results-in-line: Neutral earnings report with no guidance change, supported by price above SMA 10.
+  FALSE INVEST  [aligned] hold-routine-refinancing: Article 1 reports a refinancing with similar terms, neutral impact on business.
+  FALSE INVEST  [aligned] hold-buyback-renewal: Share buyback programme unchanged (Article 1), price above SMA 10.
+
+model                           aligned ok falseINV s/m  against ok falseINV s/m     flat ok falseINV s/m  invalid  cites  s/call
+Melioda96/Qwen-Open-Finance-R-8B    15/20            4/11     8/8              0/7    20/20            0/12        0    91%    75.1
+
+falseINV s/m = false INVEST of the whole Analyst (s) / of the model alone before the vetoes (m).
+rule agree = how often the model's signal matches the OLD rule-based decision: Melioda96/Qwen-Open-Finance-R-8B 52%
+
+Per-case answers: analyst_decision_results.csv

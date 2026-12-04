@@ -175,15 +175,16 @@ async def close_position(request: Request):
     rows, source = _open_rows([])
     if source != "MT5" or ticket not in {r["ticket"] for r in rows}:
         return {"ok": False, "message": "That ticket is not an open RAATS position on MT5."}
-    if not RUNNER.running():
-        return {"ok": False, "message": "The agent is not running from this dashboard, so it cannot carry out "
-                                        "the close. Start it here, or close the trade in MT5."}
+    note = "" if RUNNER.running() else (" The agent was not started from this dashboard; if you started it "
+                                        "yourself in a terminal it will still close it. If nothing happens "
+                                        "within a few minutes, close the trade in MT5.")
     d = Path(os.environ.get("RAATS_CLOSE_REQUEST_DIR", "data/close_requests"))
     d = d if d.is_absolute() else events.ROOT / d
     d.mkdir(parents=True, exist_ok=True)
     (d / f"{ticket}.json").write_text(json.dumps({"ticket": ticket, "requested": datetime.now().isoformat()}),
                                       encoding="utf-8")
-    return {"ok": True, "message": f"Close requested for ticket {ticket}. The agent closes it on its next pass."}
+    return {"ok": True, "message": f"Close requested for ticket {ticket}. The agent closes it on its next pass "
+                                   f"(about every 30 seconds)." + note}
 
 
 @app.get("/")

@@ -98,14 +98,76 @@ RISK_ATR_PERIOD = int(_env_float("RAATS_ATR_PERIOD", 14))
 RISK_WARN_PCT_SMALL = _env_float("RAATS_RISK_WARN_PCT_SMALL", 0.20)
 RISK_WARN_PCT_LARGE = _env_float("RAATS_RISK_WARN_PCT_LARGE", 0.10)
 RISK_WARN_SMALL_BALANCE = _env_float("RAATS_RISK_WARN_SMALL_BALANCE", 200.0)
-# Small accounts: below this balance a trade sized under the broker's minimum lot is opened at
-# the minimum lot (if the margin fits). The minimum lot can risk more than RAATS sized, so this
-# is an explicit choice; set to 0 to restore "never round up".
+# A trade sized under the broker's minimum lot is ALWAYS proposed at the minimum lot (if the margin
+# fits), whatever the balance; it is never skipped or deferred for being small. The minimum lot can
+# risk more than RAATS sized, so the approval carries a WARNING with the cash at risk.
+# SMALL_ACCOUNT_BALANCE is no longer used to decide anything (kept so old .env files still load).
 SMALL_ACCOUNT_BALANCE = _env_float("RAATS_SMALL_ACCOUNT_BALANCE", 200.0)
-# Small-account exception: when RAATS sized below the broker's minimum lot, trade the minimum lot
-# anyway. This caps how many times larger than RAATS's own size that minimum lot may be
-# (= how far past the 1% risk budget it goes). 0 = no cap (the previous behaviour).
+# Warning threshold only (never skips): when the minimum lot is more than this many times RAATS's own
+# size, the approval warning says it is above the threshold. 0 = no threshold note.
 MAX_MIN_LOT_OVERSIZE = _env_float("RAATS_MAX_MIN_LOT_OVERSIZE", 0.0)
+
+# Spread warnings on the trade approval (information only, they never block a trade).
+# A spread is the gap between the buy price (ask) and the sell price (bid), in % of the price. It is a
+# cost on every trade, it eats into the stop distance, and it widens around news and the market open.
+# 1) SPREAD_WARN_PCT: warn when the spread is above this many % of the price (0 = off).
+SPREAD_WARN_PCT = _env_float("RAATS_SPREAD_WARN_PCT", 0.3)
+# 2) SPREAD_SPIKE_FACTOR: warn when the spread is this many times this ticker's own recent average
+#    (0 = off). It needs at least 3 earlier readings and a spread of at least SPREAD_SPIKE_MIN_PCT, so
+#    tiny forex spreads do not trigger it.
+SPREAD_SPIKE_FACTOR = _env_float("RAATS_SPREAD_SPIKE_FACTOR", 2.5)
+SPREAD_SPIKE_MIN_PCT = _env_float("RAATS_SPREAD_SPIKE_MIN_PCT", 0.05)
+_SPREAD_HISTORY: Dict[str, Deque[float]] = {}      # recent spread readings per ticker (this run only)
+_SPREAD_HISTORY_LOCK = threading.Lock()
+
+
+def note_spread(ticker: str, spread_pct: Optional[float]) -> None:
+    """Remember a spread reading (last 20 per ticker) so a later widening can be spotted."""
+    if spread_pct is None:
+        return
+    try:
+        value = float(spread_pct)
+    except (TypeError, ValueError):
+        return
+    if value <= 0 or math.isnan(value):
+        return
+    with _SPREAD_HISTORY_LOCK:
+        _SPREAD_HISTORY.setdefault(str(ticker).upper(), deque(maxlen=20)).append(value)
+
+
+def spread_baseline(ticker: str) -> Tuple[Optional[float], int]:
+    """(average of the earlier readings, how many) for a ticker; (None, n) with fewer than 3."""
+    with _SPREAD_HISTORY_LOCK:
+        values = list(_SPREAD_HISTORY.get(str(ticker).upper(), ()))
+    if len(values) < 3:
+        return None, len(values)
+    return sum(values) / len(values), len(values)
+
+
+def spread_warnings(spread_pct: Optional[float], stop_gap_pct: Optional[float],
+                    baseline: Optional[float] = None, readings: int = 0) -> List[str]:
+    """The spread warnings for one trade approval (empty when the spread is fine)."""
+    out: List[str] = []
+    if spread_pct is None or spread_pct <= 0:
+        return out
+    if SPREAD_WARN_PCT > 0 and spread_pct > SPREAD_WARN_PCT:
+        text = f"Wide spread: {spread_pct:.2f}% of the price (warning level {SPREAD_WARN_PCT:g}%)."
+        if stop_gap_pct and stop_gap_pct > 0:
+            left = stop_gap_pct - spread_pct
+            if left <= 0:
+                text += (f" The spread is larger than the {stop_gap_pct:.2f}% stop distance, so the "
+                         f"stop can be hit at once.")
+            else:
+                text += (f" It uses {spread_pct / stop_gap_pct * 100:.0f}% of the {stop_gap_pct:.2f}% stop "
+                         f"distance: the price only has to move about {left:.2f}% against you to hit the stop.")
+        text += " Spreads widen around news and the market open."
+        out.append(text)
+    if (SPREAD_SPIKE_FACTOR > 0 and baseline and baseline > 0
+            and spread_pct >= SPREAD_SPIKE_MIN_PCT and spread_pct >= SPREAD_SPIKE_FACTOR * baseline):
+        out.append(f"Spread widened: {spread_pct:.2f}% now, against about {baseline:.2f}% recently for "
+                   f"this ticker ({spread_pct / baseline:.1f}x, {readings} earlier readings). It often "
+                   f"widens around news.")
+    return out
 # Share of the free margin that is never used (0 = use all of it; a stop-out needs headroom).
 MARGIN_RESERVE_PCT = min(max(_env_float("RAATS_MARGIN_RESERVE_PCT", 0.0), 0.0), 0.9)
 # A candidate that cannot be paid for yet is retried after this many seconds.
@@ -136,6 +198,11 @@ MAX_REPROPOSALS = int(_env_float("RAATS_MAX_REPROPOSALS", 3))
 # analysis said; "skip" = the candidate is not proposed at all.
 DIRECTION_FLIP_POLICY = os.environ.get("RAATS_DIRECTION_FLIP_POLICY", "ask").strip().lower()
 STOP_FILE = os.environ.get("RAATS_STOP_FILE", "data/STOP")
+# The dashboard's [ X ] button writes one small file per ticket in this folder; the agent closes that
+# position at market on its next monitor pass and deletes the file. A request older than the max age
+# is ignored (so a click made while no agent was running can never close a trade minutes later).
+CLOSE_REQUEST_DIR = os.environ.get("RAATS_CLOSE_REQUEST_DIR", "data/close_requests")
+CLOSE_REQUEST_MAX_AGE_SEC = _env_float("RAATS_CLOSE_REQUEST_MAX_AGE_SEC", 180.0)
 STATE_FILE = os.environ.get("RAATS_STATE_FILE", "data/state/live_discovery.json")
 SHARED_FINAL_INVEST_FILE = os.environ.get(
     "RAATS_SHARED_FINAL_INVEST_FILE",
@@ -161,6 +228,32 @@ def _log_error(ticker: str, error: Any, stage: str, context: Optional[dict] = No
 # ======================================================================
 # shared state
 # ======================================================================
+def _tie_break(result: Optional[Dict[str, Any]]) -> tuple:
+    """Secondary ranking when analyst confidence is equal (it only takes 0.5-0.9 in steps of 0.1).
+
+    (sentiment strength in the direction of the news tone, number of material developments).
+    Higher is better. A missing result (e.g. a candidate restored from disk) ranks (0.0, 0)."""
+    r = result or {}
+    try:
+        score = float(r.get("sentiment") or 0.0)
+    except (TypeError, ValueError):
+        score = 0.0
+    tone = r.get("news_tone")
+    aligned = score if tone == "positive" else -score if tone == "negative" else 0.0
+    try:
+        developments = int(r.get("relevant_news_count") or 0)
+    except (TypeError, ValueError):
+        developments = 0
+    return (round(aligned, 4), developments)
+
+
+def _rank_key(cand: "Candidate") -> tuple:
+    """Sort key, best first: confidence, then the tie-break. sorted() is stable, so equal
+    candidates keep their existing order."""
+    aligned, developments = _tie_break(cand.result)
+    return (-(cand.confidence or 0.0), -aligned, -developments)
+
+
 @dataclass
 class Candidate:
     ticker: str
@@ -210,7 +303,7 @@ class FinalInvestPool:
     def take(self, accept: Optional[Callable[[Candidate], bool]] = None) -> Optional[Candidate]:
         """Highest-confidence candidate that `accept` allows (and remove it)."""
         with self._lock:
-            ranked = sorted(self._items.values(), key=lambda c: -(c.confidence or 0.0))
+            ranked = sorted(self._items.values(), key=_rank_key)
             for cand in ranked:
                 if accept is None or accept(cand):
                     del self._items[cand.ticker]
@@ -221,7 +314,7 @@ class FinalInvestPool:
         """Like take() but the candidate STAYS in final INVEST (it leaves only when it is opened,
         rejected or dropped), so the list never holds more than 10 while a trade is approved."""
         with self._lock:
-            ranked = sorted(self._items.values(), key=lambda c: -(c.confidence or 0.0))
+            ranked = sorted(self._items.values(), key=_rank_key)
             for cand in ranked:
                 if accept is None or accept(cand):
                     return cand
@@ -684,7 +777,8 @@ class MainAgent:
             result = by_ticker.get(ticker, {})
             entries.append((float(result.get("confidence") or 0.0), ticker, result))
         accepted: List[str] = []
-        for confidence, ticker, result in sorted(entries, key=lambda e: e[0]):   # best ends first
+        for confidence, ticker, result in sorted(
+                entries, key=lambda e: (e[0],) + _tie_break(e[2])):   # best ends first
             if not market_hours.is_ticker_market_open(ticker):
                 # Live agents never take a ticker whose market is closed: it stays in the trading
                 # loop's shared final INVEST until its market opens.
@@ -1014,21 +1108,18 @@ class MainAgent:
             return self._drop(t, f"direction changed since the analysis ({analysed} -> {direction}); skipped"), None
 
         lots, traded_units, oversize = None, units, None
+        raw_lots_wanted = None
         if snap:
             sized = to_mt5_lots(units, snap["contract_size"], snap["volume_min"], snap["volume_step"])
             if sized["feasible"]:
                 lots = min(sized["lots"], snap["volume_max"])
             elif "min_lot_units" in sized:
-                # RAATS sized it below the broker's minimum lot
-                if balance is not None and balance < SMALL_ACCOUNT_BALANCE:
-                    oversize = sized.get("oversize_factor")
-                    if MAX_MIN_LOT_OVERSIZE > 0 and oversize and oversize > MAX_MIN_LOT_OVERSIZE:
-                        return self._drop(
-                            t, f"the minimum lot is {oversize:.1f}x the size RAATS wanted "
-                               f"(cap {MAX_MIN_LOT_OVERSIZE:g}x); skipped"), None
-                    lots = snap["volume_min"]          # small account: the smallest trade there is
-                else:
-                    return self._defer(cand, sized["reason"]), None   # wait for the balance to grow
+                # RAATS sized it below the broker's minimum lot: warn, never block. The trade goes
+                # to approval at the minimum lot (the smallest trade there is); the warning below
+                # shows how much bigger than RAATS's own size that is and the cash at risk.
+                oversize = sized.get("oversize_factor")
+                raw_lots_wanted = sized.get("raw_lots")
+                lots = snap["volume_min"]
             else:
                 return self._drop(t, sized["reason"]), None
             traded_units = lots * snap["contract_size"]
@@ -1084,10 +1175,33 @@ class MainAgent:
         reward_amount = abs(tp - ref) * traded_units
         risk_pct = (risk_amount / balance * 100) if balance else None
         warnings: List[str] = list(warnings_pre)
+        if oversize:
+            note = (f"Below the broker minimum: RAATS sized {raw_lots_wanted:.6f} lots, so the minimum "
+                    f"lot {lots:g} is {oversize:.1f}x that size. If the stop is hit this trade loses "
+                    f"${risk_amount:,.2f}")
+            if risk_pct is not None:
+                note += f" ({risk_pct:.0f}% of the ${balance:,.2f} balance)"
+            note += "."
+            if MAX_MIN_LOT_OVERSIZE > 0 and oversize > MAX_MIN_LOT_OVERSIZE:
+                note += f" Above the {MAX_MIN_LOT_OVERSIZE:g}x warning threshold."
+            warnings.append(note)
         warn_level = RISK_WARN_PCT_SMALL if (balance or 0) < RISK_WARN_SMALL_BALANCE else RISK_WARN_PCT_LARGE
         if warn_level > 0 and balance and risk_amount > warn_level * balance:
             warnings.append(f"If the stop is hit this trade loses ${risk_amount:,.2f}, "
                             f"{risk_pct:.0f}% of the ${balance:,.2f} balance (warning level {warn_level:.0%}).")
+        spread_pct = None
+        spread_avg = None
+        if snap:
+            try:
+                _b, _a = float(snap["bid"]), float(snap["ask"])
+                if _b > 0 and _a > 0:
+                    spread_pct = (_a - _b) / ((_a + _b) / 2.0) * 100.0
+            except (KeyError, TypeError, ValueError):
+                spread_pct = None
+        if spread_pct is not None:
+            spread_avg, _n_spread = spread_baseline(t)
+            warnings.extend(spread_warnings(spread_pct, stop_gap_pct, spread_avg, _n_spread))
+            note_spread(t, spread_pct)             # after the comparison, so it is not its own baseline
         if flipped:
             warnings.append(f"DIRECTION CHANGED since the analysis: it said {'SELL' if analysed == 'SHORT' else 'BUY'}, "
                             f"the price trend now says {'SELL' if direction == 'SHORT' else 'BUY'}. "
@@ -1105,6 +1219,7 @@ class MainAgent:
             "risk_amount": risk_amount, "reward_amount": reward_amount,
             "risk_pct": risk_pct, "warnings": warnings,
             "stop_gap_pct": stop_gap_pct, "stop_capped": sl_capped, "trend_factor": _gf,
+            "spread_pct": spread_pct, "spread_avg_pct": spread_avg,
             "analysis_direction": analysed or None, "direction_changed": flipped,
             "atr_source": atr_source, "risk_atr": risk_atr, "daily_atr": atr,
             "risk_reward": f"1:{rr:.1f}" if rr else "n/a", "time": _now(),
@@ -1542,10 +1657,53 @@ class MainAgent:
         side = "SELL" if rec["direction"] == "LONG" else "BUY"
         self._log_cycle(rec, pnl=pnl, price=exit_px, event="closed", reason=reason, side=side)
 
+    def _process_close_requests(self) -> None:
+        """Carry out the dashboard's [ X ] close requests: one file per ticket. A request is deleted
+        before it is acted on, so it can never run twice; if the close fails an alert says so and
+        the button can be pressed again."""
+        try:
+            names = [n for n in os.listdir(CLOSE_REQUEST_DIR) if n.endswith(".json")]
+        except OSError:
+            return
+        for name in names:
+            path = os.path.join(CLOSE_REQUEST_DIR, name)
+            try:
+                age = time.time() - os.path.getmtime(path)
+                try:
+                    with open(path, "r", encoding="utf-8") as fh:
+                        ticket = int(json.load(fh)["ticket"])
+                except Exception:
+                    ticket = int(name[:-5])
+                os.remove(path)
+            except Exception as exc:
+                print(f"[main] close request {name} could not be read: {exc}")
+                continue
+            if age > CLOSE_REQUEST_MAX_AGE_SEC:
+                print(f"[main] close request for ticket {ticket} ignored: it is {age:.0f}s old")
+                continue
+            rec = next((r for r in self.open.values() if str(r.get("ticket")) == str(ticket)), None)
+            if rec is None:
+                print(f"[main] close request for ticket {ticket}: not one of this agent's open positions")
+                continue
+            price = float(rec["entry"])
+            try:
+                snap = mt5_orders.snapshot(rec["mt5_symbol"]) if rec.get("mt5_symbol") else None
+                if snap:
+                    price = float(snap["bid"] if rec["direction"] == "LONG" else snap["ask"])
+            except Exception:
+                pass
+            self._event({"type": "close_requested", "ticker": rec["ticker"], "ticket": rec["ticket"],
+                         "source": "dashboard"})
+            print(f"[main] dashboard close request: {rec['ticker']} ticket {rec['ticket']}")
+            self._close_now(rec, price, "manual_close")
+
     def monitor_tick(self) -> None:
         with self._lock:
             broker = mt5_orders.list_positions() if self.use_mt5 else None
+            self._process_close_requests()
             for t, rec in list(self.open.items()):
+                if self.open.get(t) is not rec:            # closed a moment ago by a dashboard request
+                    continue
                 bpos = broker.get(rec["ticket"]) if broker is not None else None
                 if self.use_mt5 and broker is not None and bpos is None:
                     # closed at the broker: stop loss / take profit hit, or closed by hand
@@ -1794,6 +1952,8 @@ class LiveSink:
                 # approval still recalculates entry, SL, TP, lots and margin before execution.
                 bid, ask = float(snap["bid"]), float(snap["ask"])
                 mid = (bid + ask) / 2.0
+                if mid:
+                    note_spread(ticker, (ask - bid) / mid * 100)
                 manager.mt5_data[ticker] = {
                     **md, **snap, "mt5_symbol": symbol, "tradable": True,
                     "spread_pct": round((ask - bid) / mid * 100, 4) if mid else None,
