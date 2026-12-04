@@ -1,4 +1,5 @@
 import json
+import re
 import logging
 import os
 from typing import Dict, Any, List, Optional
@@ -64,8 +65,17 @@ JSON:"""
 SENTIMENT_PROMPT = SENTIMENT_INSTRUCTIONS + SENTIMENT_ARTICLE
 
 
+_THINK = re.compile(r"<think>.*?(?:</think>|$)", re.S | re.I)
+
+
+def _strip_think(text: str) -> str:
+    """Reasoning models (e.g. Qwen-Open-Finance-R) write <think>...</think> before the answer; the
+    thinking can contain braces and break the JSON search below."""
+    return _THINK.sub("", text or "").strip()
+
+
 def _safe_parse_json(raw_text: str) -> Dict[str, Any]:
-    text = raw_text.strip()
+    text = _strip_think(raw_text)
 
     try:
         return json.loads(text)
@@ -153,6 +163,7 @@ def score_article(
     model_name: str = DEFAULT_SENTIMENT_MODEL,
     use_memory: bool = False,
     as_of: Optional[str] = None,
+    published_at: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Score one discovered news article.
 
@@ -188,7 +199,11 @@ def score_article(
         ticker=ticker,
         source=source,
         headline=article.get("title", ""),
-        summary=article.get("description", ""),
+        summary=(
+            article.get("description")
+            or article.get("summary")
+            or ""
+        ),
         related_block=related_block,
     )
 
@@ -225,6 +240,9 @@ def score_article(
     scored_article["confidence"] = confidence
     scored_article["valid"] = valid
     scored_article["reasoning"] = str(result.get("reasoning", ""))
+    published_at = article.get("published_at")
+    if published_at:
+        scored_article["published_at"] = published_at   
 
     if use_memory:
         scored_article["related_count"] = related_count
@@ -237,6 +255,7 @@ def score_articles(
     articles: List[Dict[str, Any]],
     model_name: str = DEFAULT_SENTIMENT_MODEL,
     use_memory: bool = False,
+    published_at: Optional[str] = None,
     as_of: Optional[str] = None,
 ) -> List[Dict[str, Any]]:
     """Score all discovered articles for one ticker."""
@@ -250,6 +269,7 @@ def score_articles(
             model_name=model_name,
             use_memory=use_memory,
             as_of=as_of,
+            published_at=published_at,
         )
 
         scored.append(scored_article)

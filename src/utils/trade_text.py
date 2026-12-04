@@ -51,6 +51,7 @@ def trade_rows(
         if plan:
             row["placeable"] = bool(plan.get("feasible"))
             row["waits"] = bool(plan.get("waits"))
+            row["warning"] = plan.get("warning")
             levels = plan.get("levels") or {}
             if plan.get("feasible") and levels:
                 row.update(entry=levels.get("entry"), stop_loss=levels.get("stop_loss"),
@@ -75,6 +76,8 @@ def format_row(row: Mapping[str, Any]) -> str:
         line += f"  [WAITS IN FINAL INVEST: {row.get('note')}]"
     elif row.get("placeable") is False:
         line += f"  [NOT PLACEABLE: {row.get('note')}]"
+    if row.get("warning"):
+        line += f"  [WARNING: {row.get('warning')}]"
     return line
 
 

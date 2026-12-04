@@ -39,7 +39,7 @@ from src.risk.risk_manager import RiskManager
 from src.risk.stability_filter import MarketStabilityFilter
 from src.utils.timer import node_timer
 from src.utils.logger import log_cycle, log_sentiment_analysis, log_error
-from src.data.score_sentiment import summarize_ticker_sentiment
+from src.data.score_sentiment import DEFAULT_SENTIMENT_MODEL, summarize_ticker_sentiment
 from src.data.news_relevance import (
     filter_relevant_articles,
 )
@@ -77,6 +77,23 @@ class AgentState(TypedDict, total=False):
     news_articles_retrieved: int
     news_articles_relevant: int
     treat_as_closed: bool
+    # Written by analyst.analyze_market. LangGraph keeps only the keys declared
+    # here, so anything missing from this list is dropped from final_state.
+    relevant_news_count: int
+    news_tone: str
+    eligible_news_count: int
+    news_diagnostics: Dict[str, int]
+    analyst_raw_signal: str
+    analyst_overrides: List[str]
+    analyst_invalid: bool
+    analyst_llm_skipped: bool
+    analyst_labels: List[Dict[str, Any]]
+    analyst_validation_flags: List[str]
+    analyst_rule_signal: str            # what the old rule-based decision would have said (comparison only)
+    analyst_market: Dict[str, Any]      # market facts the Analyst was shown (close, SMA, RSI, trend, sentiment)
+    # Relevance-filtered news (yfinance_news / google_news). The analyst reads this
+    # instead of the original discovery_news.
+    relevant_news: Dict[str, Any]
 
 
 _STABILITY_FILTER = MarketStabilityFilter()
@@ -92,7 +109,10 @@ def _article_key(article: Mapping[str, Any]) -> tuple:
 
 def _compact_articles(articles: Optional[List[Any]]) -> List[Dict[str, Any]]:
     """Only the audit fields - not full article bodies - go into the JSONL log."""
-    keep = ("title", "url", "link", "discovery_source", "sentiment", "confidence", "reasoning")
+    keep = (
+        "title", "url", "link", "discovery_source", "sentiment", "confidence",
+        "reasoning", "publisher", "published", "pubDate", "providerPublishTime", "displayTime",
+    )
     return [{k: a[k] for k in keep if k in a} for a in (articles or []) if isinstance(a, Mapping)]
 
 
@@ -105,6 +125,11 @@ def _compact_cycle_result(state: Mapping[str, Any]) -> Dict[str, Any]:
         "executed", "executed_price", "direction", "position_size", "stop_loss",
         "take_profit", "risk_reason", "latencies", "analyst_model", "simulate_date",
         "news_articles_retrieved", "news_articles_relevant", "closed_trade",
+        "eligible_news_count", "news_diagnostics", "relevant_news_count",
+        "news_tone", "analyst_raw_signal", "analyst_overrides",
+        "analyst_invalid", "analyst_llm_skipped",
+        "analyst_labels", "analyst_validation_flags",
+        "llm_analysis", "analyst_rule_signal", "analyst_market",
     )
     return {k: state.get(k) for k in keep if k in state}
 
@@ -196,6 +221,10 @@ def collector_node(state: AgentState) -> AgentState:
     # Audit trail = exactly what sentiment used. sentiment_summary was previously
     # a no-op self-assignment, so it was always {} and logged counts were always 0.
     state["scored_news"] = filtered_scored
+    state["relevant_news"] = {
+        "yfinance_news": filtered_news["yfinance_news"],
+        "google_news": filtered_news["google_news"],
+    }
     state["sentiment_summary"] = filtered_news["sentiment_summary"]
 
     return state
@@ -444,7 +473,7 @@ def run_daily_cycle(
             articles=_compact_articles(final_state.get("scored_news")),
             daily_cycle_result=_compact_cycle_result(final_state),
             terminal_output=terminal_output,
-            model=os.environ.get("RAATS_SENTIMENT_MODEL"),
+            model=DEFAULT_SENTIMENT_MODEL,
         )
     except Exception as exc:  # logging must never break the trading cycle
         print(f"  WARNING: sentiment log failed for {ticker}: {exc}")

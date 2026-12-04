@@ -135,6 +135,13 @@ def build_order_plan(
             "units": pos.size,
             **sized,
         }
+        if not sized.get("feasible") and "min_lot_units" in sized:
+            # Below the broker minimum: a WARNING, not a block. The trade is planned at the minimum lot.
+            row["feasible"] = True
+            row["lots"] = d.get("volume_min")
+            row["warning"] = (f"below broker minimum: RAATS sized {sized['raw_lots']:.6f} lots, "
+                              f"will trade the minimum {d.get('volume_min')} "
+                              f"({sized['oversize_factor']:.1f}x RAATS's size)")
         if d.get("bid") and d.get("ask"):
             row["levels"] = broker_levels(pos, d["bid"], d["ask"], d.get("digits"))
         else:
@@ -153,8 +160,9 @@ def format_order_plan(plan: Dict[str, Dict[str, Any]]) -> str:
         if r.get("feasible"):
             lv = r["levels"]
             m = f" margin ${r['margin_required']:,.2f}" if r.get("margin_required") is not None else ""
+            w = f"  [WARNING: {r['warning']}]" if r.get("warning") else ""
             lines.append(f"  {t} -> {r['mt5_symbol']} {r['direction']} {r['lots']} lots @ {lv['entry']} "
-                         f"SL {lv['stop_loss']} TP {lv['take_profit']}{m}")
+                         f"SL {lv['stop_loss']} TP {lv['take_profit']}{m}{w}")
         else:
             lines.append(f"  {t}: NOT PLACEABLE - {r['reason']}")
     return "\n".join(lines)

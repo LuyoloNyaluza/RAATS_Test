@@ -1,6 +1,8 @@
 import os
 import time
 import xml.etree.ElementTree as ET
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from urllib.parse import quote_plus
 
 import pandas as pd
@@ -30,6 +32,10 @@ TOP_10_COUNT = 10
 WAITING_LIST_COUNT = 20
 
 DOWNLOAD_RETRIES = 3
+
+# Google News search window. The Analyst only uses news from the last 7 days, so ask Google for
+# that window instead of spending the few article slots on older stories. "" turns it off.
+GOOGLE_NEWS_WHEN = os.environ.get("RAATS_GOOGLE_NEWS_WHEN", "7d").strip()
 
 SENTIMENT_MODEL = os.environ.get(
     "RAATS_SENTIMENT_MODEL",
@@ -1099,7 +1105,62 @@ def build_ticker_arrays(df_top_50):
 # STEP 5: YAHOO FINANCE NEWS
 # ==========================================
 
+def _to_iso_utc(value):
+    """
+    Normalise a publication time to 'YYYY-MM-DDTHH:MM:SSZ' (UTC).
+
+    Accepts unix seconds or milliseconds, ISO strings and RFC 2822 dates
+    (the Google News RSS format). Returns "" when the value is missing or
+    unreadable, so callers can leave the field out instead of guessing.
+    """
+
+    if value in (None, ""):
+        return ""
+
+    try:
+
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+
+            seconds = value / 1000 if value > 1e11 else value
+
+            moment = datetime.fromtimestamp(seconds, tz=timezone.utc)
+
+        else:
+
+            text = str(value).strip()
+
+            if text.isdigit():
+                return _to_iso_utc(int(text))
+
+            try:
+                moment = datetime.fromisoformat(
+                    text.replace("Z", "+00:00")
+                )
+            except ValueError:
+                moment = parsedate_to_datetime(text)
+
+            if moment.tzinfo is None:
+                moment = moment.replace(tzinfo=timezone.utc)
+
+            moment = moment.astimezone(timezone.utc)
+
+        return moment.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    except (ValueError, TypeError, OverflowError, OSError):
+
+        return ""
+
+
 def get_yfinance_news(ticker, max_results=3):
+    """
+    Newest `max_results` Yahoo Finance articles for a ticker.
+
+    Each article keeps title and link, and also publisher, published (UTC
+    ISO time) and summary when Yahoo supplies them. Both Yahoo formats are
+    read: the older flat one (providerPublishTime) and the newer nested one
+    (content.pubDate). Without the date the Analyst has to discard the
+    article, so the date must not be dropped here.
+    """
 
     try:
 
@@ -1115,27 +1176,73 @@ def get_yfinance_news(ticker, max_results=3):
 
         articles = []
 
-        for item in raw_news[:max_results]:
+        for item in raw_news:
 
-            title = item.get(
-                "title",
-                "No Title",
-            )
+            if not isinstance(item, dict):
+                continue
 
-            link = item.get(
-                "link",
-                "",
+            content = item.get("content")
+
+            if not isinstance(content, dict):
+                content = {}
+
+            title = (
+                item.get("title")
+                or content.get("title")
+                or ""
             )
 
             if not title:
                 continue
 
-            articles.append({
+            link = (
+                item.get("link")
+                or (content.get("canonicalUrl") or {}).get("url")
+                or (content.get("clickThroughUrl") or {}).get("url")
+                or ""
+            )
+
+            publisher = (
+                item.get("publisher")
+                or (content.get("provider") or {}).get("displayName")
+                or ""
+            )
+
+            published = _to_iso_utc(
+                item.get("providerPublishTime")
+                or content.get("pubDate")
+                or content.get("displayTime")
+            )
+
+            summary = (
+                item.get("summary")
+                or content.get("summary")
+                or ""
+            )
+
+            article = {
                 "title": title,
                 "link": link,
-            })
+            }
 
-        return articles
+            if publisher:
+                article["publisher"] = publisher
+
+            if published:
+                article["published"] = published
+
+            if summary:
+                article["summary"] = summary
+
+            articles.append(article)
+
+        # Yahoo orders by relevance. Keep the newest; undated ones last.
+        articles.sort(
+            key=lambda article: article.get("published", ""),
+            reverse=True,
+        )
+
+        return articles[:max_results]
 
     except Exception as exc:
 
@@ -1152,10 +1259,19 @@ def get_yfinance_news(ticker, max_results=3):
 # ==========================================
 
 def get_google_news_headlines(ticker, max_results=2):
+    """
+    Newest `max_results` Google News headlines for a ticker.
 
-    query = quote_plus(
-        f"{ticker} stock performance"
-    )
+    Each headline keeps title and link, and also publisher and published
+    (UTC ISO time, from the RSS pubDate) when the feed supplies them.
+    """
+
+    search_text = f"{ticker} stock performance"
+
+    if GOOGLE_NEWS_WHEN:
+        search_text += f" when:{GOOGLE_NEWS_WHEN}"
+
+    query = quote_plus(search_text)
 
     rss_url = (
         "https://news.google.com/rss/search?"
@@ -1183,10 +1299,13 @@ def get_google_news_headlines(ticker, max_results=2):
 
         headlines = []
 
-        for item in items[:max_results]:
+        # Read a few more than needed, then keep the newest.
+        for item in items[:max(max_results * 4, 10)]:
 
             title_elem = item.find("title")
             link_elem = item.find("link")
+            date_elem = item.find("pubDate")
+            source_elem = item.find("source")
 
             title = (
                 title_elem.text
@@ -1200,19 +1319,46 @@ def get_google_news_headlines(ticker, max_results=2):
                 else ""
             )
 
+            publisher = (
+                (source_elem.text or "").strip()
+                if source_elem is not None
+                else ""
+            )
+
             if title and " - " in title:
 
-                title = title.rsplit(
+                title, suffix = title.rsplit(
                     " - ",
                     1,
-                )[0]
+                )
 
-            headlines.append({
+                publisher = publisher or suffix.strip()
+
+            published = _to_iso_utc(
+                date_elem.text
+                if date_elem is not None
+                else ""
+            )
+
+            headline = {
                 "title": title,
                 "link": link,
-            })
+            }
 
-        return headlines
+            if publisher:
+                headline["publisher"] = publisher
+
+            if published:
+                headline["published"] = published
+
+            headlines.append(headline)
+
+        headlines.sort(
+            key=lambda headline: headline.get("published", ""),
+            reverse=True,
+        )
+
+        return headlines[:max_results]
 
     except Exception as exc:
 

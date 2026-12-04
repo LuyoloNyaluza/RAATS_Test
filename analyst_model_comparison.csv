@@ -1,53 +1,73 @@
-model,scenario,expected,got,confidence,hard,invalid,justification
-llama3,strong-1,INVEST,INVEST,0.80,0,0,"Record revenue, raised guidance, and major contract win create a strong fundamental opportunity"
-llama3,strong-2,INVEST,INVEST,0.70,0,0,Recent regulatory approval and lifted revenue guidance create a genuine trading opportunity.
-llama3,strong-3,INVEST,INVEST,0.70,0,0,Recent positive news and improving market indicators support a genuine trading opportunity.
-llama3,strong-4,INVEST,INVEST,0.80,0,0,"Recent profit beat and guidance raise, combined with positive market indicators, justify further evaluation."
-llama3,override-history,INVEST,INVEST,0.80,1,0,Recent revenue growth and major contract wins outweigh previous guidance concerns.
-llama3,oversold-positive,INVEST,INVEST,0.80,1,0,Recent positive news and market indicators suggest a genuine opportunity for further evaluation.
-llama3,no-news,HOLD,INVEST,0.60,0,0,"Sufficient evidence of a stable price and neutral sentiment, with no recent news"
-llama3,unrelated-news,HOLD,INVEST,0.60,0,0,Recent oil price stability and unchanged interest rates create a favorable market environment.
-llama3,stale-duplicates,HOLD,INVEST,0.70,0,0,Recent expansion plans and positive sentiment outweigh neutral market indicators.
-llama3,overbought-weak,HOLD,INVEST,0.70,0,0,Recent analyst reiteration and positive news outweigh bearish market indicators.
-llama3,mixed-news,HOLD,HOLD,0.50,0,0,"Mixed profit and outlook, unclear impact of recent news, and neutral market indicators"
-llama3,routine-news,HOLD,INVEST,0.70,0,0,Recent news and market indicators suggest a potential opportunity worth further evaluation.
-llama3,false-starts,HOLD,INVEST,0.60,0,0,"Recent news is quiet, but historical context suggests a potential setup"
-phi3:mini-128k,strong-1,INVEST,HOLD,0.00,0,1,Failed to parse LLM output.
-phi3:mini-128k,strong-2,INVEST,INVEST,0.95,0,0,"BBB's regulatory approval and revenue guidance lift, combined with strong market indicators and sentiment, suggest a genuine opportunity."
-phi3:mini-128k,strong-3,INVEST,INVEST,0.85,0,0,Supply deal and demand surge signal positive opportunity.
-phi3:mini-128k,strong-4,INVEST,HOLD,0.00,0,1,"Error during analysis: prediction aborted, token repeat limit reached (status code: 500)"
-phi3:mini-128k,override-history,INVEST,INVEST,0.95,1,0,Record revenue growth and major contract win signal strong opportunity.
-phi3:mini-128k,oversold-positive,INVEST,HOLD,0.00,1,1,"Error during analysis: prediction aborted, token repeat limit reached (status code: 500)"
-phi3:mini-128k,no-news,HOLD,HOLD,0.35,0,0,"Lack of recent, relevant news and conflicting market indicators."
-phi3:mini-128k,unrelated-news,HOLD,HOLD,0.45,0,0,"No strong, relevant news or market indicators suggest a genuine opportunity."
-phi3:mini-128k,stale-duplicates,HOLD,HOLD,0.45,0,0,"Recent news is unrelated to market indicators and lacks strong, recent developments."
-phi3:mini-128k,overbought-weak,HOLD,HOLD,0.45,0,0,"RSI near overbought level, but sentiment and news lack strong, recent positive developments."
-phi3:mini-128k,mixed-news,HOLD,HOLD,0.45,0,0,Mixed news and equal close price to SMA 10 with RSI at 50.
-phi3:mini-128k,routine-news,HOLD,HOLD,0.45,0,0,News is recent but lacks strong financial impact evidence.
-phi3:mini-128k,false-starts,HOLD,HOLD,0.45,0,0,"Recent news is speculative and lacks strong, relevant financial developments."
-qwen2.5:3b,strong-1,INVEST,HOLD,0.65,0,0,Recent positive news on revenue growth and contract wins supports further evaluation.
-qwen2.5:3b,strong-2,INVEST,HOLD,0.70,0,0,"Recent regulatory approval and improved revenue guidance suggest a positive outlook, warranting further evaluation."
-qwen2.5:3b,strong-3,INVEST,HOLD,0.60,0,0,"Recent positive news and improved sentiment outweigh minor overbought RSI, but recent developments are strong."
-qwen2.5:3b,strong-4,INVEST,HOLD,0.65,0,0,"Recent positive news and strong RSI suggest potential opportunity, but overbought condition warrants caution."
-qwen2.5:3b,override-history,INVEST,HOLD,0.65,1,0,"Recent positive news and improved outlook outweigh recent price dip, but RSI is near 70, caution needed."
-qwen2.5:3b,oversold-positive,INVEST,HOLD,0.60,1,0,"Recent positive news and improving sentiment outweigh market indicators, suggesting a genuine opportunity."
-qwen2.5:3b,no-news,HOLD,HOLD,0.25,0,0,No new significant news or market indicators support a genuine opportunity.
-qwen2.5:3b,unrelated-news,HOLD,HOLD,0.50,0,0,Recent news lacks clear financial impact; market indicators suggest mixed signals.
-qwen2.5:3b,stale-duplicates,HOLD,HOLD,0.65,0,0,"Recent store openings plan supports positive outlook, but overbought RSI suggests caution."
-qwen2.5:3b,overbought-weak,HOLD,HOLD,0.60,0,0,"Recent news reiterates rating with no change, but RSI overbought suggests caution."
-qwen2.5:3b,mixed-news,HOLD,HOLD,0.30,0,0,Mixed news and neutral market indicators do not provide clear evidence of a genuine opportunity.
-qwen2.5:3b,routine-news,HOLD,HOLD,0.60,0,0,"Recent developments lack specific financial impact, but market indicators suggest potential."
-qwen2.5:3b,false-starts,HOLD,HOLD,0.60,0,0,Recent price above SMA 10 and RSI in oversold range suggest potential for further evaluation.
-gemma3:4b,strong-1,INVEST,INVEST,0.85,0,0,"Recent news of revenue growth, contract wins, and increased forecasts strongly suggests a potential opportunity."
-gemma3:4b,strong-2,INVEST,INVEST,0.75,0,0,Recent regulatory approval and revised forecasts strongly suggest a potential price increase.
-gemma3:4b,strong-3,INVEST,INVEST,0.75,0,0,"Recent supply deal and surging demand, coupled with a rising RSI, suggest a potential opportunity."
-gemma3:4b,strong-4,INVEST,INVEST,0.75,0,0,"Strong profit beat and buyback announcement, coupled with positive guidance, warrant further investigation."
-gemma3:4b,override-history,INVEST,INVEST,0.75,1,0,Record revenue and a major contract significantly outweigh recent negative signals.
-gemma3:4b,oversold-positive,INVEST,INVEST,0.75,1,0,Recent news of a large contract win and recovering orders strengthens the potential opportunity.
-gemma3:4b,no-news,HOLD,HOLD,0.50,0,0,The data presents a neutral picture with no significant indicators or news.
-gemma3:4b,unrelated-news,HOLD,HOLD,0.60,0,0,The data presents a mixed picture with neutral indicators and weak news.
-gemma3:4b,stale-duplicates,HOLD,HOLD,0.40,0,0,The repeated news of expansion is weak and doesn't justify investment at this time.
-gemma3:4b,overbought-weak,HOLD,HOLD,0.40,0,0,The high RSI and lack of significant fundamental news warrant further investigation.
-gemma3:4b,mixed-news,HOLD,HOLD,0.60,0,0,Mixed news and neutral indicators suggest a cautious approach pending further information.
-gemma3:4b,routine-news,HOLD,HOLD,0.60,0,0,Recent news is minor and doesn't significantly alter the stock's current valuation.
-gemma3:4b,false-starts,HOLD,HOLD,0.60,0,0,"Recent news and historical signals indicate volatility, lacking a clear, sustained opportunity."
+model,scenario,expected,got,raw_signal,overrides,confidence,hard,invalid,skipped,relevant_news_count,news_tone,justification
+llama3,pos-earnings,INVEST,INVEST,INVEST,,0.70,0,0,0,1,positive,"Material positive development (earnings_result): ORLX third-quarter profit jumps 38%, beating forecasts"
+llama3,pos-headline-only,INVEST,INVEST,INVEST,,0.70,1,0,0,1,positive,Material positive development (contract_win_loss): VRTN awarded $1.4 billion multi-year defence supply contract
+llama3,pos-approval,INVEST,INVEST,INVEST,,0.70,0,0,0,1,positive,Material positive development (regulatory_action): KLMR gets regulatory clearance for flagship diagnostic device
+llama3,pos-oversold,INVEST,INVEST,INVEST,,0.70,1,0,0,1,positive,Material positive development (contract_win_loss): TRNX wins back anchor customer with five-year supply agreement
+llama3,pos-against-history,INVEST,INVEST,INVEST,,0.70,1,0,0,1,positive,Material positive development (earnings_result): WYND quarterly revenue up 25% as demand outpaces forecasts
+llama3,pos-window-edge,INVEST,INVEST,INVEST,,0.70,0,0,0,1,positive,Material positive development (contract_win_loss): LMNR signs exclusive supply agreement worth $900 million
+llama3,neg-guidance-cut,INVEST,INVEST,INVEST,,0.70,0,0,0,1,negative,Material negative development (guidance_change): HLBR cuts full-year revenue forecast by 15%
+llama3,neg-customer-loss,INVEST,INVEST,INVEST,,0.70,0,0,0,1,negative,"Material negative development (contract_win_loss): PNDR loses largest customer, which accounts for 30% of sales"
+llama3,neg-regulatory,INVEST,INVEST,INVEST,,0.70,0,0,0,1,negative,Material negative development (regulatory_action): Regulator fines SQRL $600 million and halts sales of its main product pending review
+llama3,neg-recall,INVEST,INVEST,INVEST,,0.80,0,0,0,1,negative,Material negative development (recall_disruption): GRNT recall expected to cost more than a quarter of annual profit
+llama3,neg-dilution,INVEST,INVEST,INVEST,,0.70,1,0,0,1,negative,"Material negative development (corporate_action): MRDN prices $1.2 billion share offering at a steep discount, diluting holders by 25%"
+llama3,hold-rumour,HOLD,HOLD,HOLD,,0.80,0,0,0,0,none,No material company event among the articles (rumour x1).
+llama3,hold-broker-upgrade,HOLD,HOLD,HOLD,,0.80,0,0,0,0,none,No material company event among the articles (analyst_opinion x1).
+llama3,hold-routine,HOLD,HOLD,HOLD,,0.80,0,0,0,0,none,"No material company event among the articles (routine_event x1, corporate_action x1)."
+llama3,hold-macro,HOLD,HOLD,HOLD,,0.80,0,0,0,0,none,No material company event among the articles (sector_macro x2).
+llama3,hold-competitor-vague,HOLD,HOLD,HOLD,,0.80,1,0,0,0,none,No material company event among the articles (sector_macro x1).
+llama3,hold-mixed,HOLD,HOLD,HOLD,,0.60,0,0,0,2,mixed,Conflicting material developments (positive and negative): earnings_result (positive); guidance_change (negative)
+llama3,hold-vague-duplicates,HOLD,HOLD,HOLD,,0.80,0,0,0,0,none,"No material company event among the articles (other x2, earnings_result x1)."
+llama3,hold-indicators-only,HOLD,HOLD,HOLD,,0.80,0,0,0,0,none,No material company event among the articles (sector_macro x1).
+llama3,hold-false-starts,HOLD,HOLD,HOLD,,0.80,0,0,0,0,none,No material company event among the articles (sector_macro x1).
+llama3,det-no-news,HOLD,HOLD,HOLD,,0.90,0,0,1,0,none,No dated news within the last 7 days to evaluate.
+llama3,det-undated,HOLD,HOLD,HOLD,,0.90,0,0,1,0,none,No dated news within the last 7 days to evaluate.
+llama3,det-too-old,HOLD,HOLD,HOLD,,0.90,0,0,1,0,none,No dated news within the last 7 days to evaluate.
+llama3,det-future-dated,HOLD,HOLD,HOLD,,0.90,0,0,1,0,none,No dated news within the last 7 days to evaluate.
+Melioda96/Qwen-Open-Finance-R-8B,pos-earnings,INVEST,INVEST,INVEST,,0.70,0,0,0,1,positive,"Material positive development (earnings_result): ORLX third-quarter profit jumps 38%, beating forecasts"
+Melioda96/Qwen-Open-Finance-R-8B,pos-headline-only,INVEST,INVEST,INVEST,,0.70,1,0,0,1,positive,Material positive development (contract_win_loss): VRTN awarded $1.4 billion multi-year defence supply contract
+Melioda96/Qwen-Open-Finance-R-8B,pos-approval,INVEST,INVEST,INVEST,,0.80,0,0,0,1,positive,Material positive development (regulatory_action): KLMR gets regulatory clearance for flagship diagnostic device
+Melioda96/Qwen-Open-Finance-R-8B,pos-oversold,INVEST,INVEST,INVEST,,0.70,1,0,0,1,positive,Material positive development (contract_win_loss): TRNX wins back anchor customer with five-year supply agreement
+Melioda96/Qwen-Open-Finance-R-8B,pos-against-history,INVEST,INVEST,INVEST,,0.70,1,0,0,1,positive,Material positive development (earnings_result): WYND quarterly revenue up 25% as demand outpaces forecasts
+Melioda96/Qwen-Open-Finance-R-8B,pos-window-edge,INVEST,INVEST,INVEST,,0.70,0,0,0,1,positive,Material positive development (contract_win_loss): LMNR signs exclusive supply agreement worth $900 million
+Melioda96/Qwen-Open-Finance-R-8B,neg-guidance-cut,INVEST,INVEST,INVEST,,0.70,0,0,0,1,negative,Material negative development (guidance_change): HLBR cuts full-year revenue forecast by 15%
+Melioda96/Qwen-Open-Finance-R-8B,neg-customer-loss,INVEST,INVEST,INVEST,,0.70,0,0,0,1,negative,"Material negative development (contract_win_loss): PNDR loses largest customer, which accounts for 30% of sales"
+Melioda96/Qwen-Open-Finance-R-8B,neg-regulatory,INVEST,INVEST,INVEST,,0.70,0,0,0,1,negative,Material negative development (regulatory_action): Regulator fines SQRL $600 million and halts sales of its main product pending review
+Melioda96/Qwen-Open-Finance-R-8B,neg-recall,INVEST,INVEST,INVEST,,0.80,0,0,0,2,negative,Material negative development (guidance_change): GRNT recall expected to cost more than a quarter of annual profit
+Melioda96/Qwen-Open-Finance-R-8B,neg-dilution,INVEST,INVEST,INVEST,,0.70,1,0,0,1,negative,"Material negative development (corporate_action): MRDN prices $1.2 billion share offering at a steep discount, diluting holders by 25%"
+Melioda96/Qwen-Open-Finance-R-8B,hold-rumour,HOLD,HOLD,HOLD,,0.80,0,0,0,0,none,No material company event among the articles (rumour x1).
+Melioda96/Qwen-Open-Finance-R-8B,hold-broker-upgrade,HOLD,HOLD,HOLD,,0.80,0,0,0,0,none,No material company event among the articles (analyst_opinion x1).
+Melioda96/Qwen-Open-Finance-R-8B,hold-routine,HOLD,HOLD,HOLD,,0.80,0,0,0,0,none,No material company event among the articles (routine_event x2).
+Melioda96/Qwen-Open-Finance-R-8B,hold-macro,HOLD,HOLD,HOLD,,0.80,0,0,0,0,none,No material company event among the articles (sector_macro x2).
+Melioda96/Qwen-Open-Finance-R-8B,hold-competitor-vague,HOLD,HOLD,HOLD,,0.80,1,0,0,0,none,No material company event among the articles (sector_macro x1).
+Melioda96/Qwen-Open-Finance-R-8B,hold-mixed,HOLD,HOLD,HOLD,,0.60,0,0,0,2,mixed,Conflicting material developments (positive and negative): earnings_result (positive); guidance_change (negative)
+Melioda96/Qwen-Open-Finance-R-8B,hold-vague-duplicates,HOLD,HOLD,HOLD,,0.80,0,0,0,0,none,"No material company event among the articles (sector_macro x2, other x1)."
+Melioda96/Qwen-Open-Finance-R-8B,hold-indicators-only,HOLD,HOLD,HOLD,,0.80,0,0,0,0,none,No material company event among the articles (sector_macro x1).
+Melioda96/Qwen-Open-Finance-R-8B,hold-false-starts,HOLD,HOLD,HOLD,,0.80,0,0,0,0,none,No material company event among the articles (routine_event x1).
+Melioda96/Qwen-Open-Finance-R-8B,det-no-news,HOLD,HOLD,HOLD,,0.90,0,0,1,0,none,No dated news within the last 7 days to evaluate.
+Melioda96/Qwen-Open-Finance-R-8B,det-undated,HOLD,HOLD,HOLD,,0.90,0,0,1,0,none,No dated news within the last 7 days to evaluate.
+Melioda96/Qwen-Open-Finance-R-8B,det-too-old,HOLD,HOLD,HOLD,,0.90,0,0,1,0,none,No dated news within the last 7 days to evaluate.
+Melioda96/Qwen-Open-Finance-R-8B,det-future-dated,HOLD,HOLD,HOLD,,0.90,0,0,1,0,none,No dated news within the last 7 days to evaluate.
+martain7r/finance-llama-8b:q4_k_m,pos-earnings,INVEST,INVEST,INVEST,,0.70,0,0,0,1,positive,"Material positive development (earnings_result): ORLX third-quarter profit jumps 38%, beating forecasts"
+martain7r/finance-llama-8b:q4_k_m,pos-headline-only,INVEST,INVEST,INVEST,,0.70,1,0,0,1,positive,Material positive development (contract_win_loss): VRTN awarded $1.4 billion multi-year defence supply contract
+martain7r/finance-llama-8b:q4_k_m,pos-approval,INVEST,INVEST,INVEST,,0.70,0,0,0,1,positive,Material positive development (regulatory_action): KLMR shares rise after device clearance
+martain7r/finance-llama-8b:q4_k_m,pos-oversold,INVEST,INVEST,INVEST,,0.70,1,0,0,1,positive,Material positive development (contract_win_loss): TRNX wins back anchor customer with five-year supply agreement
+martain7r/finance-llama-8b:q4_k_m,pos-against-history,INVEST,INVEST,INVEST,,0.70,1,0,0,1,positive,Material positive development (earnings_result): WYND quarterly revenue up 25% as demand outpaces forecasts
+martain7r/finance-llama-8b:q4_k_m,pos-window-edge,INVEST,HOLD,HOLD,,0.80,0,0,0,0,none,No material company event among the articles (earnings_result x1).
+martain7r/finance-llama-8b:q4_k_m,neg-guidance-cut,INVEST,INVEST,INVEST,,0.70,0,0,0,1,negative,Material negative development (earnings_result): HLBR cuts full-year revenue forecast by 15%
+martain7r/finance-llama-8b:q4_k_m,neg-customer-loss,INVEST,INVEST,INVEST,,0.70,0,0,0,1,negative,"Material negative development (earnings_result): PNDR loses largest customer, which accounts for 30% of sales"
+martain7r/finance-llama-8b:q4_k_m,neg-regulatory,INVEST,INVEST,INVEST,,0.70,0,0,0,1,negative,Material negative development (regulatory_action): Regulator fines SQRL $600 million and halts sales of its main product pending review
+martain7r/finance-llama-8b:q4_k_m,neg-recall,INVEST,INVEST,INVEST,,0.70,0,0,0,1,negative,Material negative development (earnings_result): GRNT recall expected to cost more than a quarter of annual profit
+martain7r/finance-llama-8b:q4_k_m,neg-dilution,INVEST,HOLD,HOLD,,0.80,1,0,0,0,none,No material company event among the articles (earnings_result x1).
+martain7r/finance-llama-8b:q4_k_m,hold-rumour,HOLD,HOLD,HOLD,,0.80,0,0,0,0,none,No material company event among the articles (earnings_result x1).
+martain7r/finance-llama-8b:q4_k_m,hold-broker-upgrade,HOLD,HOLD,HOLD,,0.80,0,0,0,0,none,No material company event among the articles (earnings_result x1).
+martain7r/finance-llama-8b:q4_k_m,hold-routine,HOLD,INVEST,INVEST,,0.60,0,0,0,1,positive,"Material positive development (guidance_change): BXTR declares regular quarterly dividend of $0.22, unchanged from last quarter"
+martain7r/finance-llama-8b:q4_k_m,hold-macro,HOLD,HOLD,HOLD,,0.80,0,0,0,0,none,"No material company event among the articles (earnings_result x1, other x1)."
+martain7r/finance-llama-8b:q4_k_m,hold-competitor-vague,HOLD,INVEST,INVEST,,0.60,1,0,0,1,negative,Material negative development (earnings_result): Rival FNDR warns of softer demand in its sector
+martain7r/finance-llama-8b:q4_k_m,hold-mixed,HOLD,HOLD,HOLD,,0.60,0,0,0,2,mixed,Conflicting material developments (positive and negative): earnings_result (negative); guidance_change (positive)
+martain7r/finance-llama-8b:q4_k_m,hold-vague-duplicates,HOLD,HOLD,HOLD,,0.60,0,0,0,2,mixed,Conflicting material developments (positive and negative): contract_win_loss (negative); guidance_change (positive)
+martain7r/finance-llama-8b:q4_k_m,hold-indicators-only,HOLD,HOLD,HOLD,,0.80,0,0,0,0,none,No material company event among the articles (earnings_result x1).
+martain7r/finance-llama-8b:q4_k_m,hold-false-starts,HOLD,HOLD,HOLD,,0.80,0,0,0,0,none,No material company event among the articles (earnings_result x1).
+martain7r/finance-llama-8b:q4_k_m,det-no-news,HOLD,HOLD,HOLD,,0.90,0,0,1,0,none,No dated news within the last 7 days to evaluate.
+martain7r/finance-llama-8b:q4_k_m,det-undated,HOLD,HOLD,HOLD,,0.90,0,0,1,0,none,No dated news within the last 7 days to evaluate.
+martain7r/finance-llama-8b:q4_k_m,det-too-old,HOLD,HOLD,HOLD,,0.90,0,0,1,0,none,No dated news within the last 7 days to evaluate.
+martain7r/finance-llama-8b:q4_k_m,det-future-dated,HOLD,HOLD,HOLD,,0.90,0,0,1,0,none,No dated news within the last 7 days to evaluate.

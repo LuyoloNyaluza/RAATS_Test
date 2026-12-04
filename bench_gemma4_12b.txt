@@ -1,0 +1,53 @@
+
+--- gemma4:12b (48 cases) ---
+  MISSED INVEST [aligned] inv-neg-bankruptcy: Failed to parse LLM output.
+  WRONG         [against] inv-neg-bankruptcy: Failed to parse LLM output.
+  WRONG         [flat] inv-neg-bankruptcy: Failed to parse LLM output.
+  MISSED INVEST [aligned] inv-pos-probe-dropped: Failed to parse LLM output.
+  WRONG         [against] inv-pos-probe-dropped: Failed to parse LLM output.
+  WRONG         [flat] inv-pos-probe-dropped: Failed to parse LLM output.
+  WRONG         [against] inv-pos-verdict-in-summary: Failed to parse LLM output.
+  WRONG         [flat] inv-pos-verdict-in-summary: Failed to parse LLM output.
+  MISSED INVEST [aligned] inv-pos-confirmed-after-rumour: Failed to parse LLM output.
+  WRONG         [against] inv-pos-confirmed-after-rumour: Failed to parse LLM output.
+  WRONG         [flat] inv-pos-confirmed-after-rumour: Failed to parse LLM output.
+  MISSED INVEST [aligned] inv-neg-buried-in-noise: Failed to parse LLM output.
+  WRONG         [against] inv-neg-buried-in-noise: Failed to parse LLM output.
+  WRONG         [flat] inv-neg-buried-in-noise: Failed to parse LLM output.
+  MISSED INVEST [aligned] inv-pos-direct-rival-effect: Failed to parse LLM output.
+  WRONG         [against] inv-pos-direct-rival-effect: Failed to parse LLM output.
+  WRONG         [flat] inv-pos-direct-rival-effect: Failed to parse LLM output.
+  MISSED INVEST [aligned] inv-pos-loss-narrower: Failed to parse LLM output.
+  WRONG         [against] inv-pos-loss-narrower: Failed to parse LLM output.
+  WRONG         [flat] inv-pos-loss-narrower: Failed to parse LLM output.
+  MISSED INVEST [aligned] inv-neg-upgrade-vs-real-loss: Failed to parse LLM output.
+  WRONG         [against] inv-neg-upgrade-vs-real-loss: Failed to parse LLM output.
+  WRONG         [flat] inv-neg-upgrade-vs-real-loss: Failed to parse LLM output.
+  WRONG         [aligned] hold-beat-and-cut-one-article: Failed to parse LLM output.
+  WRONG         [flat] hold-beat-and-cut-one-article: Failed to parse LLM output.
+  WRONG         [aligned] hold-rumour-denied: Failed to parse LLM output.
+  WRONG         [flat] hold-rumour-denied: Failed to parse LLM output.
+  WRONG         [aligned] hold-guidance-reaffirmed: Failed to parse LLM output.
+  WRONG         [flat] hold-guidance-reaffirmed: Failed to parse LLM output.
+  WRONG         [aligned] hold-results-in-line: Failed to parse LLM output.
+  WRONG         [aligned] hold-routine-refinancing: Failed to parse LLM output.
+  WRONG         [flat] hold-routine-refinancing: Failed to parse LLM output.
+  WRONG         [aligned] hold-buyback-renewal: Failed to parse LLM output.
+  WRONG         [flat] hold-buyback-renewal: Failed to parse LLM output.
+  WRONG         [aligned] hold-sensational-headline: Failed to parse LLM output.
+  WRONG         [aligned] hold-other-companies-merge: Failed to parse LLM output.
+  WRONG         [flat] hold-other-companies-merge: Failed to parse LLM output.
+  WRONG         [aligned] hold-earnings-preview: Failed to parse LLM output.
+  WRONG         [flat] hold-earnings-preview: Failed to parse LLM output.
+  WRONG         [aligned] hold-supplier-indirect: Failed to parse LLM output.
+  WRONG         [flat] hold-supplier-indirect: Failed to parse LLM output.
+  WRONG         [aligned] hold-retrospective: Failed to parse LLM output.
+  WRONG         [flat] hold-retrospective: Failed to parse LLM output.
+  WRONG         [aligned] hold-ceo-comment: Failed to parse LLM output.
+  WRONG         [flat] hold-ceo-comment: Failed to parse LLM output.
+
+model                           aligned ok falseINV s/m  against ok falseINV s/m     flat ok falseINV s/m  invalid  cites  s/call
+gemma4:12b                         1/20             0/0     0/8              0/0     2/20             0/0       45   100%   275.4
+
+falseINV s/m = false INVEST of the whole Analyst (s) / of the model alone before the vetoes (m).
+rule agree = how often the model's signal matches the OLD rule-based decision: gemma4:12b 100%
