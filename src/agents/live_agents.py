@@ -45,6 +45,12 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Any, Callable, Deque, Dict, List, Optional, Tuple
 
+try:        # settings below are read when this file loads, so the project's .env must be loaded first
+    from dotenv import load_dotenv
+    load_dotenv()               # never overrides a variable already set in the system environment
+except ImportError:
+    pass
+
 from src.data import mt5_orders
 from src.data.mt5_sizing import to_mt5_lots
 from src.data.ticker_memory import (TickerMemory, TRADE_REJECTED, BATCH_REJECTED, CLOSED, SEEN,
@@ -88,6 +94,16 @@ LADDER_STEP_R = 0.5
 LOCK_GAP_R = 0.5
 CEILING_GAP_R = 1.5
 MAX_SPREAD_FRAC = _env_float("RAATS_MAX_SPREAD_FRAC_OF_RISK", 0.5)
+# Early profit lock, for trades that have NOT reached the 2R ladder: every time the open profit
+# reaches another EARLY_LOCK_PCT % of the account balance (the balance when the trade opened), the
+# stop moves up so that hitting it still pays that much (2 % -> stop locks 2 %, 4 % -> locks 4 %, ...).
+# From LADDER_START_R upwards the ladder above runs exactly as before and this rule is not used.
+# 0 switches it off.
+EARLY_LOCK_PCT = _env_float("RAATS_EARLY_LOCK_PCT", 2.0)
+# First, smaller trigger: once the open profit reaches this % of the balance (0.5 % = about $0.25 on
+# $50) and it is still below the first 2 % step, the stop moves to BREAKEVEN (the entry price). It
+# catches trades that go a little into profit and then reverse. 0 switches only this part off.
+EARLY_LOCK_FIRST_PCT = _env_float("RAATS_EARLY_LOCK_FIRST_PCT", 0.5)
 # Stop distance is sized from INTRADAY volatility (positions are held minutes to hours, so a daily-ATR
 # stop of ~6% is unreachable by the 2R ladder). "D1" restores the old daily-ATR behaviour.
 RISK_ATR_TIMEFRAME = os.environ.get("RAATS_ATR_TIMEFRAME", "M5").strip().upper() or "M5"
@@ -123,8 +139,6 @@ _SPREAD_HISTORY_LOCK = threading.Lock()
 
 def note_spread(ticker: str, spread_pct: Optional[float]) -> None:
     """Remember a spread reading (last 20 per ticker) so a later widening can be spotted."""
-    if spread_pct is None:
-        return
     try:
         value = float(spread_pct)
     except (TypeError, ValueError):
@@ -1264,12 +1278,12 @@ class MainAgent:
         self._event({"type": "trade_rejected", "ticker": t, "decision": decision,
                      "proposal": cand.proposal})
         self._alert(f"Trade not approved ({decision}): {t} will not be opened.")
-        if decision == "REJECT" and TRADE_REJECT_POLICY != "retry":
-            # a human decision; TIMEOUT / ERROR never count. With the "retry" policy you have
-            # asked to be asked again later, so the memory must not veto that.
+        if decision == "REJECT":
+            # a human decision (TIMEOUT / ERROR never count). A rejected trade is never reviewed again
+            # that day, whatever RAATS_TRADE_REJECT_POLICY says: it is always recorded.
             self.memory.record(TRADE_REJECTED, t, batch=cand.batch,
                                entry=(cand.proposal or {}).get("entry"))
-        if TRADE_REJECT_POLICY == "retry":
+        if TRADE_REJECT_POLICY == "retry" and decision != "REJECT":      # timeouts / errors only
             cand.approval, cand.proposal = "", {}
             cand.retry_at = time.time() + TRADE_REJECT_RETRY_SEC
             if self._active == t:
@@ -1393,7 +1407,8 @@ class MainAgent:
                "batch": cand.batch, "dry_run": bool(self.use_mt5 and not self.live),
                "margin": margin_needed, "approval_rounds": cand.approval_rounds,
                "init_sl": new_sl, "init_tp": new_tp, "risk_unit": pos.risk_unit,
-               "atr_source": ctx.get("atr_source", "D1"), "risk_atr": risk_atr}
+               "atr_source": ctx.get("atr_source", "D1"), "risk_atr": risk_atr,
+               "balance_at_open": (ctx.get("proposal") or {}).get("balance")}
         self.open[t] = rec
         self._forget(t)
         if t in self.manager.final_invest:
@@ -1535,6 +1550,42 @@ class MainAgent:
             self._alert(f"{rec['ticker']}: exit signal ({reason}) but close failed: {res['message']}",
                         key=f"closefail:{rec['ticker']}", cooldown=300)
 
+    def _early_lock(self, rec: Dict[str, Any], pos: Any, bpos: Optional[Dict[str, Any]],
+                    price: float, d: int) -> None:
+        """Extra stop for a trade below the 2R ladder: lock every EARLY_LOCK_PCT % of the balance
+        that the open profit has reached. The stop only ever tightens."""
+        balance = rec.get("balance_at_open")
+        if not balance and self.use_mt5:
+            balance = mt5_orders.account_balance()
+        profit = bpos.get("profit") if bpos else None         # the broker's open profit in account currency
+        if not balance or balance <= 0 or profit is None or not pos.risk_unit:
+            return
+        step_cash = float(balance) * EARLY_LOCK_PCT / 100.0
+        first_cash = float(balance) * EARLY_LOCK_FIRST_PCT / 100.0
+        move = (price - pos.entry_price) * d                  # price distance in our favour
+        if move <= 0:
+            return
+        if profit < step_cash:
+            # below the first full step: breakeven once the small first trigger has been reached
+            if EARLY_LOCK_FIRST_PCT > 0 and profit >= first_cash:
+                be = pos.entry_price
+                if (d == 1 and be > pos.stop_loss) or (d == -1 and be < pos.stop_loss):
+                    pos.stop_loss = be
+                    rec["early_lock_cash"] = 0.0              # breakeven: nothing locked yet, nothing at risk
+            return
+        if step_cash <= 0:
+            return
+        steps = int(profit // step_cash + 1e-9)
+        lock_cash = steps * step_cash
+        lock_dist = move * (lock_cash / profit)               # profit is proportional to the move
+        new_sl = pos.entry_price + d * lock_dist
+        if (d == 1 and new_sl > pos.stop_loss) or (d == -1 and new_sl < pos.stop_loss):
+            pos.stop_loss = new_sl
+            lock_r = lock_dist / pos.risk_unit
+            if pos.locked_rr is None or lock_r > pos.locked_rr:
+                pos.locked_rr = lock_r
+            rec["early_lock_cash"] = round(lock_cash, 2)
+
     def _manage(self, rec: Dict[str, Any], bpos: Optional[Dict[str, Any]]) -> None:
         """One pass of adaptive management for one open position.
 
@@ -1593,6 +1644,8 @@ class MainAgent:
                 if new_tp < pos.take_profit:
                     pos.take_profit = new_tp
                 pos.locked_rr = locked_rr
+        elif EARLY_LOCK_PCT > 0 and ratio > 0:
+            self._early_lock(rec, pos, bpos, price, d)       # below the ladder: the extra profit lock
 
         # the stop may already be reached: that is the exit (profit taken at the stop)
         reason = self.rm.check_exit(t, price)
@@ -1615,6 +1668,8 @@ class MainAgent:
                    or actual_tp is None or abs(tp - actual_tp) > tol)
         if differs and spread_ok:
             locked = f", stop locked at {pos.locked_rr:.1f}R" if pos.locked_rr is not None else ""
+            if pos.locked_rr is None and rec.get("early_lock_cash") == 0.0:
+                locked = ", stop moved to breakeven"
             self._apply_levels(rec, sl, tp, f"ratio {ratio:.2f}R{locked}")
     
     def _finish(self, rec: Dict[str, Any], exit_px: Optional[float], reason: str,
@@ -1685,11 +1740,11 @@ class MainAgent:
             if rec is None:
                 print(f"[main] close request for ticket {ticket}: not one of this agent's open positions")
                 continue
-            price = float(rec["entry"])
+            price = rec.get("entry")
             try:
                 snap = mt5_orders.snapshot(rec["mt5_symbol"]) if rec.get("mt5_symbol") else None
                 if snap:
-                    price = float(snap["bid"] if rec["direction"] == "LONG" else snap["ask"])
+                    price = snap["bid"] if rec["direction"] == "LONG" else snap["ask"]
             except Exception:
                 pass
             self._event({"type": "close_requested", "ticker": rec["ticker"], "ticket": rec["ticket"],
@@ -1725,6 +1780,9 @@ class MainAgent:
               f"monitor every {self.monitor_sec:.0f}s, "
               f"{'LIVE ORDERS' if (self.live and self.use_mt5) else 'dry run / paper'}; "
               f"create '{STOP_FILE}' to stop")
+        print(f"[main] early profit lock below {LADDER_START_R:g}R: stop to breakeven at "
+              f"{EARLY_LOCK_FIRST_PCT:g}% of balance, then locks every {EARLY_LOCK_PCT:g}% "
+              f"(0 = off)")
         while not self.should_stop():
             opened = 0
             try:
@@ -2110,6 +2168,17 @@ class LiveSink:
     def memory_check(self, ticker: str) -> Optional[str]:
         """Ticker memory for the batch pipeline: asked BEFORE a ticker is scored or analysed."""
         return self.main.memory.check(ticker)
+
+    def memory_skipped_notice(self, batch_no: int, skipped: Dict[str, str]) -> None:
+        """Discord: tickers that were on this batch's discovery list but were removed by the ticker
+        memory (closed at a loss within the last week, or a trade you rejected). Information only."""
+        if not skipped:
+            return
+        lines = [f"- {t}: {why}" for t, why in sorted(skipped.items())]
+        self.alert(f"Batch {batch_no} discovery: {len(skipped)} ticker(s) left out by ticker memory\n"
+                   + "\n".join(lines),
+                   key=f"memory_discovery:{datetime.now().date().isoformat()}:{','.join(sorted(skipped))}",
+                   cooldown=6 * 3600.0)
 
     def final_outcome(self, outcomes: List[Tuple[int, str]]) -> None:
         """The batch runner calls this once when the discovery sources are exhausted and it ends.

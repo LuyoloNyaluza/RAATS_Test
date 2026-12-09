@@ -126,6 +126,9 @@ If any is missing nothing is posted and approvals can be given by hand (below). 
 | `RAATS_MIN_BALANCE` | Minimum MT5 balance. `0` keeps paper-trading while unfunded | `20` |
 | `RAATS_BALANCE_READ_RETRIES` / `RAATS_BALANCE_RETRY_SEC` | Attempts / seconds between attempts when MT5 gives no balance | `3` / `2` |
 | `RAATS_SMALL_ACCOUNT_BALANCE` | No longer decides anything: a size under the broker minimum always trades the **minimum lot**, with a warning on the approval | `200` |
+| `RAATS_EARLY_LOCK_PCT` | Extra stop for trades below the 2R ladder: every time the open profit reaches another this-many % of the account balance (balance at open), the stop moves to lock that profit (2 % locks 2 %, 4 % locks 4 %, ...). From 2R the ladder runs unchanged. `0` = off | `2` |
+| `RAATS_EARLY_LOCK_FIRST_PCT` | First, smaller trigger of the early lock: once the open profit reaches this % of the balance (still below the first full step), the stop moves to breakeven (the entry price). `0` = off | `0.5` |
+| `RAATS_MEMORY_MIN_LOSS` | A close only counts as a loss for the ticker memory when it lost more than this amount, so a breakeven stop-out does not keep the ticker out for a week | `0.05` |
 | `RAATS_SPREAD_WARN_PCT` | Trade approval warning (never blocks) when the spread is above this % of the price; the warning also shows how much of the stop distance the spread uses (`0` = off) | `0.3` |
 | `RAATS_SPREAD_SPIKE_FACTOR` | Trade approval warning when the spread is this many times the ticker's own recent average (needs 3 earlier readings; `0` = off) | `2.5` |
 | `RAATS_SPREAD_SPIKE_MIN_PCT` | The spike warning only fires when the spread is at least this % of the price, so tiny forex spreads do not trigger it | `0.05` |
@@ -257,7 +260,7 @@ A short-term, **advisory** memory so RAATS does not propose again what you just 
 | Event | Recorded when | Effect |
 |-------|---------------|--------|
 | `trade_rejected` | you press REJECT on a **trade** approval | ticker not proposed again for `RAATS_MEMORY_REJECT_DAYS` trading days (2) |
-| `closed` | a position closes | a **loss** blocks the ticker for `RAATS_MEMORY_LOSS_COOLDOWN_DAYS` trading days (2); a win or flat close does nothing |
+| `closed` | a position closes | a **loss** (any exit reason, manual closes included) keeps the ticker out of discovery for `RAATS_MEMORY_LOSS_CALENDAR_DAYS` calendar days (7, a week from the day of the loss); a win or flat close does nothing |
 | `seen` | a trade for the ticker was **proposed to you** (it passed the balance gate) | none yet (history for a later recurrence flag) |
 | `batch_rejected` | the ticker was in a batch you rejected | none: a batch is all-or-nothing, so it says nothing about the ticker |
 | `not_tradable` | a ticker is not found on MT5 at trade time (terminal reachable), or its trading is restricted | not proposed for `RAATS_MEMORY_UNTRADABLE_DAYS` (30; 7 for a restriction) |
@@ -267,7 +270,7 @@ Rules it follows:
 - **Tickers blocked for insufficient funds never ran, so nothing is recorded for them.** Memory events are written only when something actually happens to a ticker: a trade is proposed, you reject it, or it closes.
 - It is read in **two places**. (1) The batch pipeline (`trading_loop_dynamic.py`) drops remembered tickers from the ranked table right after discovery and the MT5 filter, **before** the top 10, the news and the LLM scoring, so the next-best tickers move up and no analysis time is spent on them; the skipped tickers are printed with the reason, and the discovery cursor still moves past them. (2) The Main Agent checks again before proposing a trade, as a safety net. If the filter would remove every instrument it is not applied, and a failing memory never stops discovery.
 - It only decides whether to **propose** a ticker. A candidate you already approved is never blocked, and it never overrides the balance gate, macro block, risk checks or your approval. The skip is announced on Discord once per ticker.
-- A **timeout or an error is never a rejection** and is not recorded as one. With `RAATS_TRADE_REJECT_POLICY=retry` rejections are not recorded either (you asked to be asked again).
+- A **timeout or an error is never a rejection** and is not recorded as one. A rejected trade is always recorded and not reviewed again that day (the `retry` policy now applies to timeouts and errors only).
 - Analysis is always re-run on fresh data; weekends are skipped when counting trading days (market holidays are not known, so a cooldown can end slightly early).
 - Events older than `RAATS_MEMORY_KEEP_DAYS` (14) are ignored. `check(..., as_of=...)` only sees events up to that moment, so simulations have no look-ahead.
 - Memory never breaks trading: file errors are logged and ignored.
@@ -277,7 +280,8 @@ Rules it follows:
 | `RAATS_TICKER_MEMORY` | `0` switches it off | `1` |
 | `RAATS_TICKER_MEMORY_FILE` | Event log | `data/memory/ticker_events.jsonl` |
 | `RAATS_MEMORY_REJECT_DAYS` | Trading days a rejected trade blocks its ticker | `2` |
-| `RAATS_MEMORY_LOSS_COOLDOWN_DAYS` | Trading days after a losing close | `2` |
+| `RAATS_MEMORY_LOSS_COOLDOWN_DAYS` | Trading days after a losing close (the longer of this and the calendar rule applies) | `2` |
+| `RAATS_MEMORY_LOSS_CALENDAR_DAYS` | Calendar days after a losing close during which the ticker is left out of discovery; the tickers left out are also reported on Discord for every batch | `7` |
 | `RAATS_MEMORY_UNTRADABLE_DAYS` | Calendar days a ticker the broker does not offer is skipped | `30` |
 | `RAATS_MEMORY_KEEP_DAYS` | Calendar days a rejection or loss event stays relevant | `14` |
 
