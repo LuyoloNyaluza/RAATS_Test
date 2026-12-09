@@ -55,11 +55,24 @@ m, path, _ = mem(now)
 m.record(TM.CLOSED, "TEM", pnl=-12.5, reason="stop_loss")
 m.record(TM.CLOSED, "WIN", pnl=8.0, reason="take_profit")
 m.record(TM.CLOSED, "FLAT", pnl=0.0, reason="closed_at_broker")
-assert "loss" in (m.check("TEM") or "") and "stop_loss" in m.check("TEM")
+tem_status = m.check("TEM")
+assert tem_status is not None
+assert "loss" in tem_status and "stop_loss" in tem_status
 assert m.check("WIN") is None and m.check("FLAT") is None
 now[0] = WED
-assert m.check("TEM") is None, "cooldown over"
-print("3. loss -> cooldown; win / flat -> no cooldown")
+assert m.check("TEM"), "a loss keeps the ticker out for a week (calendar days), not just two trading days"
+tem_status = m.check("TEM")
+assert tem_status is not None
+assert "until 2026-11-16" in tem_status
+now[0] = datetime(2026, 11, 15, 10, 0)                    # day 6: still out
+assert m.check("TEM")
+now[0] = datetime(2026, 11, 16, 10, 0)                    # day 7: free again
+assert m.check("TEM") is None, "cooldown over after 7 calendar days"
+m_old, _, now_old = mem([MON], loss_calendar_days=0)      # the previous 2-trading-day behaviour
+m_old.record(TM.CLOSED, "TEM", pnl=-12.5, reason="stop_loss")
+now_old[0] = WED
+assert m_old.check("TEM") is None, "with the calendar rule off, 2 trading days end it"
+print("3. loss -> 7-day cooldown; win / flat -> no cooldown")
 
 # --- 4. events persist across restarts; a damaged line is skipped
 now = [MON]
@@ -119,7 +132,9 @@ now = [MON]
 m, path, _ = mem(now)
 m.record(TM.NOT_TRADABLE, "ORKA", reason="symbol not found on MT5")
 m.record(TM.NOT_TRADABLE, "HALT", reason="MT5 trading not fully enabled", days=7)
-assert "not tradable" in (m.check("ORKA") or "") and "not found" in m.check("ORKA")
+orka_status = m.check("ORKA")
+assert orka_status is not None
+assert "not tradable" in orka_status and "not found" in orka_status
 now[0] = datetime(2026, 11, 20, 10, 0)                      # 11 days later
 assert m.check("ORKA"), "30-day block still active"
 assert m.check("HALT") is None, "a restricted-mode record expires after its own 7 days"

@@ -1,0 +1,2 @@
+{"timestamp":"2026-12-08T18:44:46.835086+02:00","type":"error","ticker":"CHTR","date":"2026-12-08","stage":"approval","error":"session not approved: REJECT","context":{"final_invest":["CHTR"],"discarded":["CHTR"]}}
+{"timestamp":"2026-12-08T19:13:45.020554+02:00","type":"error","ticker":"CHTR","date":"2026-12-08","stage":"approval","error":"session not approved: MODIFY","context":{"final_invest":["CHTR"],"discarded":["CHTR"]}}

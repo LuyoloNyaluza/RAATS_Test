@@ -10,8 +10,9 @@ An append-only event log (data/memory/ticker_events.jsonl) plus two ADVISORY rul
 
   1. A trade you REJECTED on Discord is not proposed again for RAATS_MEMORY_REJECT_DAYS
      trading days (default 2).
-  2. A position that CLOSED AT A LOSS is not reopened for RAATS_MEMORY_LOSS_COOLDOWN_DAYS
-     trading days (default 2).
+  2. A position that CLOSED AT A LOSS is not discovered or reopened for
+     RAATS_MEMORY_LOSS_CALENDAR_DAYS calendar days (default 7, a week from the day of the loss);
+     RAATS_MEMORY_LOSS_COOLDOWN_DAYS (trading days, default 2) still applies if it is longer.
 
   3. A ticker the BROKER does not offer (not found on MT5 at trade time) is not proposed again
      for RAATS_MEMORY_UNTRADABLE_DAYS calendar days (default 30). Discovery already skips tickers
@@ -50,6 +51,9 @@ RAATS_TICKER_MEMORY               1 = on (default), 0 = off
 RAATS_TICKER_MEMORY_FILE          default data/memory/ticker_events.jsonl
 RAATS_MEMORY_REJECT_DAYS          trading days a rejected trade blocks the ticker      (2)
 RAATS_MEMORY_LOSS_COOLDOWN_DAYS   trading days after a losing close                    (2)
+RAATS_MEMORY_LOSS_CALENDAR_DAYS   calendar days after a losing close (the longer rule wins)  (7)
+RAATS_MEMORY_MIN_LOSS             a close only counts as a loss when it lost more than this    (0.05)
+                                  (account currency), so a breakeven stop-out never blocks it
 RAATS_MEMORY_UNTRADABLE_DAYS      calendar days a ticker the broker does not offer is skipped (30)
 RAATS_MEMORY_KEEP_DAYS            events older than this many calendar days are ignored (14)
 """
@@ -125,6 +129,8 @@ class TickerMemory:
         enabled: Optional[bool] = None,
         reject_days: Optional[int] = None,
         loss_days: Optional[int] = None,
+        loss_calendar_days: Optional[int] = None,
+        min_loss: Optional[float] = None,
         keep_days: Optional[int] = None,
         untradable_days: Optional[int] = None,
         now_fn: Callable[[], datetime] = datetime.now,
@@ -134,6 +140,13 @@ class TickerMemory:
         self.path = Path(path or os.environ.get("RAATS_TICKER_MEMORY_FILE", DEFAULT_FILE))
         self.reject_days = reject_days if reject_days is not None else _env_int("RAATS_MEMORY_REJECT_DAYS", 2)
         self.loss_days = loss_days if loss_days is not None else _env_int("RAATS_MEMORY_LOSS_COOLDOWN_DAYS", 2)
+        self.loss_calendar_days = (loss_calendar_days if loss_calendar_days is not None
+                                   else _env_int("RAATS_MEMORY_LOSS_CALENDAR_DAYS", 7))
+        try:
+            self.min_loss = float(min_loss if min_loss is not None
+                                  else os.environ.get("RAATS_MEMORY_MIN_LOSS", 0.05))
+        except (TypeError, ValueError):
+            self.min_loss = 0.05
         self.keep_days = keep_days if keep_days is not None else _env_int("RAATS_MEMORY_KEEP_DAYS", 14)
         self.untradable_days = (untradable_days if untradable_days is not None
                                 else _env_int("RAATS_MEMORY_UNTRADABLE_DAYS", 30))
@@ -195,7 +208,7 @@ class TickerMemory:
 
     def _recent(self, ticker: str, as_of: Optional[datetime]) -> List[Dict[str, Any]]:
         cutoff = as_of or self._now().replace(tzinfo=None)
-        oldest = cutoff - timedelta(days=max(self.keep_days, self.untradable_days))
+        oldest = cutoff - timedelta(days=max(self.keep_days, self.untradable_days, self.loss_calendar_days))
         t = str(ticker).upper().strip()
         out = []
         with self._lock:
@@ -236,12 +249,15 @@ class TickerMemory:
                 if kind == TRADE_REJECTED and elapsed < self.reject_days:
                     return (f"you rejected this trade on {when:%Y-%m-%d} "
                             f"(not proposed again for {self.reject_days} trading days)")
-                if kind == CLOSED and elapsed < self.loss_days:
+                if kind == CLOSED:
                     pnl = ev.get("pnl")
-                    if isinstance(pnl, (int, float)) and pnl < 0:
-                        why = ev.get("reason") or "loss"
-                        return (f"closed at a loss on {when:%Y-%m-%d} ({why}, {pnl:+.2f}); "
-                                f"cooldown {self.loss_days} trading days")
+                    if isinstance(pnl, (int, float)) and pnl < -self.min_loss:
+                        calendar_left = self.loss_calendar_days - (today - when.date()).days
+                        if elapsed < self.loss_days or calendar_left > 0:
+                            why = ev.get("reason") or "loss"
+                            until = when.date() + timedelta(days=self.loss_calendar_days)
+                            return (f"closed at a loss on {when:%Y-%m-%d} ({why}, {pnl:+.2f}); "
+                                    f"not discovered again until {until:%Y-%m-%d}")
             return None
         except Exception as exc:
             logger.warning("ticker memory check failed for %s: %s", ticker, exc)

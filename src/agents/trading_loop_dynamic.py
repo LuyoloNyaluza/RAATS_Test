@@ -2916,8 +2916,10 @@ class BatchPipeline:
                  used: Optional[List[str]] = None, day_index: int = 0,
                  skip_fn: Optional[Any] = None,
                  shared_candidates: Optional[List[Dict[str, Any]]] = None,
-                 market_filter: Optional[Callable[[Any], List[str]]] = None):
+                 market_filter: Optional[Callable[[Any], List[str]]] = None,
+                 skip_notify: Optional[Callable[[int, Dict[str, str]], None]] = None):
         self.batch_no = int(batch_no)
+        self.skip_notify = skip_notify          # told which discovered tickers the memory removed
         # ticker memory: ticker -> reason it should not be proposed now (or None). Applied before
         # the news and the LLM, so a ticker you rejected or that just lost is not analysed at all.
         self.skip_fn = skip_fn
@@ -2991,6 +2993,11 @@ class BatchPipeline:
         print(f"  Ticker memory: {len(skipped)} instrument(s) skipped before scoring:")
         for ticker, why in skipped.items():
             print(f"    {ticker}: {why}")
+        if self.skip_notify is not None:
+            try:
+                self.skip_notify(self.batch_no, dict(skipped))     # Discord; never stops discovery
+            except Exception as exc:
+                print(f"  (ticker memory notice failed: {exc})")
         return kept
 
     # ------------------------------------------------------------------ Subagent 1
@@ -3284,6 +3291,8 @@ class BatchRunner(threading.Thread):
         extra: Dict[str, Any] = {}
         if callable(getattr(sink, "memory_check", None)):
             extra["skip_fn"] = sink.memory_check           # ticker memory, applied before scoring
+        if callable(getattr(sink, "memory_skipped_notice", None)):
+            extra["skip_notify"] = sink.memory_skipped_notice   # and reported on Discord
         if callable(getattr(sink, "shared_candidates", None)):
             extra["shared_candidates"] = sink.shared_candidates()
         if callable(getattr(sink, "prepare_batch", None)):
