@@ -139,6 +139,8 @@ _SPREAD_HISTORY_LOCK = threading.Lock()
 
 def note_spread(ticker: str, spread_pct: Optional[float]) -> None:
     """Remember a spread reading (last 20 per ticker) so a later widening can be spotted."""
+    if spread_pct is None:
+        return
     try:
         value = float(spread_pct)
     except (TypeError, ValueError):
@@ -1740,12 +1742,16 @@ class MainAgent:
             if rec is None:
                 print(f"[main] close request for ticket {ticket}: not one of this agent's open positions")
                 continue
-            price = rec.get("entry")
+            try:
+                price = float(rec["entry"])
+            except (KeyError, TypeError, ValueError):
+                print(f"[main] close request for ticket {ticket}: no valid entry price")
+                continue
             try:
                 snap = mt5_orders.snapshot(rec["mt5_symbol"]) if rec.get("mt5_symbol") else None
                 if snap:
-                    price = snap["bid"] if rec["direction"] == "LONG" else snap["ask"]
-            except Exception:
+                    price = float(snap["bid"] if rec["direction"] == "LONG" else snap["ask"])
+            except (KeyError, TypeError, ValueError):
                 pass
             self._event({"type": "close_requested", "ticker": rec["ticker"], "ticket": rec["ticket"],
                          "source": "dashboard"})

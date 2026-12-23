@@ -1,7 +1,7 @@
 import os
 import time
 import xml.etree.ElementTree as ET
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from urllib.parse import quote_plus
 
@@ -36,6 +36,11 @@ DOWNLOAD_RETRIES = 3
 # Google News search window. The Analyst only uses news from the last 7 days, so ask Google for
 # that window instead of spending the few article slots on older stories. "" turns it off.
 GOOGLE_NEWS_WHEN = os.environ.get("RAATS_GOOGLE_NEWS_WHEN", "7d").strip()
+
+# Yahoo has no date filter, so articles older than this many days are dropped after the fetch
+# (undated ones too: the Analyst discards them anyway). Keep it equal to the Analyst's
+# NEWS_LOOKBACK_DAYS. 0 turns it off.
+YFINANCE_NEWS_MAX_AGE_DAYS = int(os.environ.get("RAATS_YFINANCE_NEWS_DAYS", "7"))
 
 SENTIMENT_MODEL = os.environ.get(
     "RAATS_SENTIMENT_MODEL",
@@ -1241,7 +1246,15 @@ def get_yfinance_news(ticker, max_results=3):
             key=lambda article: article.get("published", ""),
             reverse=True,
         )
-
+        if YFINANCE_NEWS_MAX_AGE_DAYS > 0:
+            cutoff = (
+                datetime.now(timezone.utc)
+                - timedelta(days=YFINANCE_NEWS_MAX_AGE_DAYS)
+            ).strftime("%Y-%m-%dT%H:%M:%SZ")
+            articles = [
+                article for article in articles
+                if article.get("published", "") >= cutoff
+            ]
         return articles[:max_results]
 
     except Exception as exc:
