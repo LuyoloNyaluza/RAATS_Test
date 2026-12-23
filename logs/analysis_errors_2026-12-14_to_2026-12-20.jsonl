@@ -1,0 +1,2 @@
+{"timestamp":"2026-12-17T19:32:11.473682+02:00","type":"error","ticker":"-","date":"2026-12-17","stage":"batch_pipeline_news","error":"[Errno 22] Invalid argument","context":{"batch_no":1}}
+{"timestamp":"2026-12-17T19:46:04.589202+02:00","type":"error","ticker":"-","date":"2026-12-17","stage":"batch_pipeline_analysis","error":"[Errno 22] Invalid argument","context":{"batch_no":2}}

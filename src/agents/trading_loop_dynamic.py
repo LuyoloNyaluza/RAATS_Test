@@ -279,6 +279,9 @@ def _array_to_tickers(
         pd.DataFrame,
     ):
 
+        if data.empty:   # blocked discovery (macro window) returns pd.DataFrame(): no tickers, not an error
+            return tickers
+
         if "Ticker" not in data.columns:
             raise ValueError(
                 "Expected DataFrame column 'Ticker'."

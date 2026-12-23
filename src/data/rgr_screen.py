@@ -75,6 +75,28 @@ def _clean(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
+_CACHE_DAY: Optional[str] = None
+
+
+def _refresh_if_stale(symbol: str, path: str) -> None:
+    """Live mode only: bring the cached CSV up to date with the collector's own
+    staleness rule, so the screen and the collector read the same bars.
+    A failed refresh keeps whatever file already exists."""
+    try:
+        from src.agents.collector import _download_history, _is_stale
+
+        if os.path.exists(path):
+            cached = pd.read_csv(path, index_col=0, parse_dates=True)
+            if not cached.empty and not _is_stale(cached):
+                return
+        _download_history(symbol, path)
+    except Exception as exc:
+        logger.warning(
+            "RGR screen: could not refresh %s (%s); using existing data.",
+            symbol, exc,
+        )
+
+
 def _load_history(symbol: str, as_of: Optional[str]) -> pd.DataFrame:
     """
     OHLC history for `symbol`, cut at `as_of`.
@@ -83,10 +105,19 @@ def _load_history(symbol: str, as_of: Optional[str]) -> pd.DataFrame:
     and the agent see identical data. Falls back to a yfinance download
     (truncated at as_of, so it cannot leak the future).
     """
+    global _CACHE_DAY
+    if as_of is None:                      # live: never serve yesterday's session cache
+        today = pd.Timestamp.now().strftime("%Y-%m-%d")
+        if _CACHE_DAY != today:
+            _HISTORY_CACHE.clear()
+            _CACHE_DAY = today
+
     raw = _HISTORY_CACHE.get(symbol)
 
     if raw is None:
         path = os.path.join(INDICATOR_DIR, f"{symbol}_indicators.csv")
+        if as_of is None:
+            _refresh_if_stale(symbol, path)
         if os.path.exists(path):
             raw = pd.read_csv(path, index_col=0, parse_dates=True)
         else:
